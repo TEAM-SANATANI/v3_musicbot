@@ -98,7 +98,7 @@ async def _validate_and_save(message, slot, session):
             raise ValueError("A user-account session is required.")
         await worker.stop()
         worker = None
-        await save_clone_assistant(slot, session, message.from_user.id)
+        await save_clone_assistant(slot, session, message.from_user.id, me.id)
         try:
             await message.delete()
         except Exception:
