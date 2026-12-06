@@ -13,6 +13,7 @@ class MusicQueue:
         self._paused = set()
         self._loop_modes = defaultdict(lambda: "off")
         self._shuffle = defaultdict(bool)
+        self._autoplay = defaultdict(lambda: True)
         self._locks = defaultdict(asyncio.Lock)
 
     def _lock(self, chat_id):
@@ -148,6 +149,15 @@ class MusicQueue:
             next_mode = modes[(modes.index(current) + 1) % len(modes)]
             self._loop_modes[chat_id] = next_mode
             return next_mode
+
+    async def is_autoplay(self, chat_id):
+        async with self._lock(chat_id):
+            return self._autoplay[chat_id]
+
+    async def toggle_autoplay(self, chat_id):
+        async with self._lock(chat_id):
+            self._autoplay[chat_id] = not self._autoplay[chat_id]
+            return self._autoplay[chat_id]
 
     async def set_paused(self, chat_id, paused=True):
         async with self._lock(chat_id):
