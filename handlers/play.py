@@ -293,6 +293,8 @@ async def ensure_assistant_joined(client, assistant, chat_id):
 
 
 async def send_player_card(client, chat_id, track, stream):
+    settings = await get_chat_settings(chat_id) or {}
+    thumbnail_enabled = settings.get('thumbnail_enabled', True)
     caption = now_playing_caption(track)
 
     keyboard = stream_buttons(
@@ -303,9 +305,10 @@ async def send_player_card(client, chat_id, track, stream):
         is_live=track.get("is_live", False),
         autoplay_enabled=await music_queue.is_autoplay(chat_id),
         bot_username=(await client.get_me()).username,
+        thumbnail_enabled=thumbnail_enabled,
     )
 
-    thumbnail = track.get("thumbnail")
+    thumbnail = track.get("thumbnail") if thumbnail_enabled else None
 
     try:
         if thumbnail:
