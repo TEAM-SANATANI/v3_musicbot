@@ -21,7 +21,7 @@ from config import (
 )
 
 from database.mongodb import add_user, add_chat
-from buttons import command_help_keyboard, command_help_text
+from buttons import (command_help_keyboard, command_help_text, help_home_keyboard, help_category_keyboard, HELP_CATEGORIES)
 
 
 LOGGER = logging.getLogger(__name__)
@@ -129,42 +129,25 @@ HELP_PAGES = {
 
 
 def get_start_keyboard(bot_username):
-    rows = [
-        [
-            InlineKeyboardButton(
-                "👑 𝐎ᴡɴᴇʀ 𝐈ɴғᴏ",
-                callback_data="owner_info",
-            )
-        ],
-    ]
-
+    rows = []
     if bot_username:
-        rows.append([
-            InlineKeyboardButton(
-                "➕ 𝐀ᴅᴅ 𝐌ᴇ 𝐓ᴏ 𝐆ʀᴏᴜᴘ",
-                url=f"https://t.me/{bot_username}?startgroup=true",
-            )
-        ])
-
+        rows.append([InlineKeyboardButton("➕ 𝐀ᴅᴅ 𝐌ᴇ 𝐁ᴀʙʏ", url=f"https://t.me/{bot_username}?startgroup=true")])
+    rows.append([InlineKeyboardButton("🆘 𝐇ᴇʟᴘ", callback_data="help_cmd")])
+    links = []
+    support = _safe_url(SUPPORT_CHAT)
+    channel = _safe_url(SUPPORT_CHANNEL)
+    if support:
+        links.append(InlineKeyboardButton("💬 𝐒ᴜᴘᴘᴏʀᴛ", url=support))
+    if channel:
+        links.append(InlineKeyboardButton("📢 𝐂ʜᴀɴɴᴇʟ", url=channel))
+    if links:
+        rows.append(links)
+    rows.append([InlineKeyboardButton("👑 𝐎ᴡɴᴇʀ 𝐈ɴғᴏ", callback_data="owner_info")])
     rows.append([
         InlineKeyboardButton("👑 𝐎ᴡɴᴇʀ", url="https://t.me/govind_official_mp13"),
         InlineKeyboardButton("🧬 𝐂ʟᴏɴᴇ", url="https://t.me/Adishax_music_bot"),
+        InlineKeyboardButton("📦 𝐒ᴏᴜʀᴄᴇ", callback_data="source_menu"),
     ])
-
-    support = _safe_url(SUPPORT_CHAT)
-    third_row = []
-    if support:
-        third_row.append(InlineKeyboardButton("💬 𝐒ᴜᴘᴘᴏʀᴛ", url=support))
-
-    third_row.append(InlineKeyboardButton("📦 𝐒ᴏᴜʀᴄᴇ", callback_data="source_menu"))
-
-    if third_row:
-        rows.append(third_row)
-
-    rows.append([
-        InlineKeyboardButton("🎧 𝐇ᴇʟᴘ & 𝐂ᴏᴍᴍᴀɴᴅs", callback_data="help_cmd")
-    ])
-
     return InlineKeyboardMarkup(rows)
 
 
@@ -213,11 +196,9 @@ def get_source_keyboard():
 
 
 def get_help_keyboard(page="home"):
-    try:
-        return command_help_keyboard(int(page) if str(page).isdigit() else 0)
-    except Exception:
-        return command_help_keyboard(0)
-
+    if str(page) == "home":
+        return help_home_keyboard()
+    return help_category_keyboard(str(page))
 
 async def _edit_menu(query, text, keyboard):
     try:
@@ -397,6 +378,19 @@ def register_start_handlers(app):
     async def help_callback(client, query: CallbackQuery):
         await query.answer()
         await _edit_menu(query, _help_home_text(), get_help_keyboard("home"))
+
+    @app.on_callback_query(filters.regex(r"^help_cat_([a-z0-9_]+)$"))
+    async def help_category_callback(client, query: CallbackQuery):
+        category = query.matches[0].group(1)
+        if category not in HELP_CATEGORIES:
+            await query.answer("Unknown help category.", show_alert=True)
+            return
+        await query.answer()
+        await _edit_menu(
+            query,
+            f"<b>{HELP_CATEGORIES[category][0]}</b>\\n\\nChoose a command to view its full usage and permissions.",
+            help_category_keyboard(category),
+        )
 
     @app.on_callback_query(filters.regex(r"^help_page_(\d+)$"))
     async def help_page_callback(client, query: CallbackQuery):
