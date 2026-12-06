@@ -146,24 +146,18 @@ def queue_track_caption(track, position=None):
     if not isinstance(track, dict):
         track = {}
 
-    title = html.escape(
-        str(track.get("title", "Unknown Track"))
-    )
-
+    title = html.escape(str(track.get("title", "Unknown Track")))
     duration = track.get("duration_text") or format_duration(
         track.get("duration", 0)
     )
-
     requester = requester_html(track)
+    position_text = f"#{position}" if position is not None else "#?"
 
-    text = (
-        f"🎵 <b>{stylize('QUEUED TRACK')}</b>\n\n"
-        f"<b>{title}</b>\n"
-        f"⏱ {stylize('Duration')}: {html.escape(str(duration))}\n"
-        f"👤 {stylize('Requested By')}: {requester}"
+    return (
+        f"🔹 <b>{stylize('ADDED TO QUEUE AT')} "
+        f"<code>{position_text}</code></b>\n\n"
+        f"◯ <b>{stylize('TITLE')} :</b> {title}\n"
+        f"◯ <b>{stylize('DURATION')} :</b> "
+        f"{html.escape(str(duration))}\n"
+        f"◯ <b>{stylize('BY')} :</b> {requester}"
     )
-
-    if position is not None:
-        text += f"\n🔢 {stylize('Position')}: {position}"
-
-    return text
