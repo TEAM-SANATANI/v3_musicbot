@@ -109,6 +109,8 @@ def stream_buttons(
             ),
         ],
     ]
+    rows.append([styled_button(stylize(f"🖼 THUMBNAIL : {'ON' if thumbnail_enabled else 'OFF'}"), style="success" if thumbnail_enabled else "danger", callback_data=f"ctrl_thumbnail|{chat_id}")])
+
     if bot_username:
         rows.append([
             styled_button(
