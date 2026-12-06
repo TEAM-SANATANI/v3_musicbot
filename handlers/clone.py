@@ -14,6 +14,7 @@ from database.clone_db import (
     count_active_clones,
     get_clones_by_owner,
     get_all_clones,
+    get_clone_by_token,
     remove_clone,
 )
 
@@ -238,13 +239,8 @@ def register_clone_handlers(app):
 
             clone_saved = True
 
-            started = await clone_manager.start_clone(
-                {
-                    "owner_id": user_id,
-                    "bot_token": token,
-                    "bot_username": me.username,
-                }
-            )
+            clone_data = await get_clone_by_token(token)
+            started = await clone_manager.start_clone(clone_data or {})
 
             if started:
                 await status.edit_text(
@@ -256,8 +252,8 @@ def register_clone_handlers(app):
             else:
                 await status.edit_text(
                     "✅ Bot token validated and saved.\n\n"
-                    "⚠️ Clone could not start right now. "
-                    "It will retry after the main bot restarts."
+                    "⚠️ Clone saved, but it needs its dedicated assistant session. "
+                    "Set the matching /clonestringN command, then restart the service."
                 )
 
         except AccessTokenInvalid:
