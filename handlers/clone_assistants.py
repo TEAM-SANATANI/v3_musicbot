@@ -4,6 +4,8 @@ from pyrogram import Client, filters
 from pyrogram.types import Message
 
 from config import API_ID, API_HASH, OWNER_ID
+from database.clone_db import get_clone_by_assistant_slot
+from clone_manager import clone_manager
 from database.clone_assistant_db import (
     save_clone_assistant,
     get_clone_assistant,
@@ -103,9 +105,25 @@ async def _validate_and_save(message, slot, session):
             await message.delete()
         except Exception:
             pass
+
+        clone_data = await get_clone_by_assistant_slot(slot)
+        clone_status = ""
+        if clone_data:
+            token = clone_data.get("bot_token")
+            if token in clone_manager.clients_by_token:
+                await clone_manager.stop_clone(token)
+            started = await clone_manager.start_clone(clone_data)
+            clone_status = (
+                "\\n🤖 Assigned clone started with this assistant."
+                if started
+                else "\\n⚠️ Session saved, but the assigned clone could not start. Check logs."
+            )
+        else:
+            clone_status = "\\nNo clone is assigned to this slot yet."
+
         await status.edit_text(
             f"✅ Clone assistant {slot} session saved securely. "
-            f"Account ID: {me.id}. Restart the service to apply it."
+            f"Account ID: {me.id}.{clone_status}"
         )
     except Exception as exc:
         LOGGER.warning("Clone assistant %s session validation failed: %s", slot, type(exc).__name__)
