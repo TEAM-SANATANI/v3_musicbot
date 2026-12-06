@@ -2,6 +2,7 @@
 import asyncio
 import logging
 import time
+import shutil
 from contextlib import suppress
 
 from pyrogram import Client
@@ -59,6 +60,14 @@ class MusicStream:
 
         self._register_handlers()
 
+
+    def _cleanup_local_track(self, track):
+        if not isinstance(track, dict) or not track.get("local_file"):
+            return
+        folder = track.get("local_dir")
+        if folder:
+            with suppress(Exception):
+                shutil.rmtree(folder, ignore_errors=True)
 
     def lock_for(self, chat_id):
         if chat_id not in self.locks:
@@ -318,10 +327,20 @@ class MusicStream:
 
         async with self.lock_for(chat_id):
 
+            previous_track = await music_queue.get_current(chat_id)
             next_track = await music_queue.get_next(
                 chat_id,
                 skip_current=skip_current,
             )
+
+            if (
+                previous_track
+                and (
+                    not next_track
+                    or previous_track.get("local_dir") != next_track.get("local_dir")
+                )
+            ):
+                self._cleanup_local_track(previous_track)
 
             if not next_track:
 
@@ -545,6 +564,12 @@ class MusicStream:
 
             with suppress(Exception):
                 await self.calls.leave_call(chat_id)
+
+            current = await music_queue.get_current(chat_id)
+            queued = await music_queue.get_queue(chat_id)
+            self._cleanup_local_track(current)
+            for queued_track in queued:
+                self._cleanup_local_track(queued_track)
 
             await music_queue.clear(chat_id)
 
