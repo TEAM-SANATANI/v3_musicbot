@@ -1,5 +1,6 @@
 import logging
 import re
+from html import escape
 
 from gpytranslate import Translator
 from pyrogram import filters
@@ -92,7 +93,7 @@ def register_translate_handlers(app):
 
         status = await message.reply_text("🌐 Translating…")
         try:
-            result = await translator(
+            result = await translator.translate(
                 text,
                 sourcelang=source,
                 targetlang=target,
@@ -100,13 +101,13 @@ def register_translate_handlers(app):
             translated = getattr(result, "text", None) or str(result)
             await status.edit_text(
                 f"🌐 <b>Translation</b> <code>{source}</code> → <code>{target}</code>\n\n"
-                f"{translated}",
+                f"{escape(str(translated))}",
                 parse_mode=ParseMode.HTML,
             )
         except Exception as exc:
             LOGGER.exception("Translation failed")
             await status.edit_text(
                 "❌ Translation failed. Check the language name/code and try again.\n"
-                f"<code>{str(exc)[:350]}</code>",
+                f"<code>{escape(str(exc)[:350])}</code>",
                 parse_mode=ParseMode.HTML,
             )
