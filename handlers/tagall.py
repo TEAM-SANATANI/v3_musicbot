@@ -257,14 +257,10 @@ def register_tagall_handlers(app):
                 ]
                 batch_number = (offset // limit) + 1
                 total_batches = (total_members + limit - 1) // limit
-                body = (
-                    f"✨ <b>{stylize('V3 MUSIC TAGALL')}</b>\n"
-                    "━━━━━━━━━━━━━━━━━━\n"
-                    f"💬 <b>Message:</b> {html.escape(pending['text'])}\n\n"
-                    f"👥 <b>Members ({offset + 1}–{offset + len(batch)} of {total_members}):</b> "
-                    f"{', '.join(mentions)}\n"
-                    f"📨 <i>Batch {batch_number}/{total_batches}</i>\n"
-                    "━━━━━━━━━━━━━━━━━━"
+                message_text = html.escape(pending["text"])
+                body = "\\n".join(
+                    f"{mention} {message_text}"
+                    for mention in mentions
                 )
                 await _send_with_floodwait(client, chat_id, body)
                 total_sent += len(batch)
