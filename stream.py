@@ -264,7 +264,12 @@ class MusicStream:
                 )
 
             caption = now_playing_caption(track)
-            keyboard = stream_buttons(\n                chat_id,\n                is_live=track.get("is_live", False),\n                autoplay_enabled=await music_queue.is_autoplay(chat_id),\n                bot_username=self.bot_username,\n            )
+            keyboard = stream_buttons(
+                chat_id,
+                is_live=track.get("is_live", False),
+                autoplay_enabled=await music_queue.is_autoplay(chat_id),
+                bot_username=self.bot_username,
+            )
 
             if thumb:
                 try:
