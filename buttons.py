@@ -1,19 +1,36 @@
 
 from html import escape
 
-from pyrogram.types import InlineKeyboardButton, InlineKeyboardMarkup
+from pyrogram.types import InlineKeyboardButton, InlineKeyboardMarkup, KeyboardButtonStyle
 
 from player_ui import stylize, format_duration, progress_button_text
 from config import MAIN_OWNER_ID
 
+
+_BUTTON_STYLES = {
+    "primary": KeyboardButtonStyle(bg_primary=True),
+    "success": KeyboardButtonStyle(bg_success=True),
+    "danger": KeyboardButtonStyle(bg_danger=True),
+}
+
+
+def styled_button(text, *args, style="primary", **kwargs):
+    """Create a Telegram inline button with a supported background style."""
+    return InlineKeyboardButton(
+        text,
+        *args,
+        style=_BUTTON_STYLES.get(style, _BUTTON_STYLES["primary"]),
+        **kwargs,
+    )
 
 def start_buttons(owner_id: int, support: str, channel: str, bot_username: str):
     rows = []
 
     if bot_username:
         rows.append([
-            InlineKeyboardButton(
+            styled_button(
                 stylize("➕ Add Me to Group"),
+                style="success",
                 url=f"https://t.me/{bot_username}?startgroup=true",
             )
         ])
@@ -22,7 +39,7 @@ def start_buttons(owner_id: int, support: str, channel: str, bot_username: str):
 
     if support and support.startswith("http"):
         extra.append(
-            InlineKeyboardButton(
+            styled_button(
                 stylize("💬 Support"),
                 url=support,
             )
@@ -30,7 +47,7 @@ def start_buttons(owner_id: int, support: str, channel: str, bot_username: str):
 
     if channel and channel.startswith("http"):
         extra.append(
-            InlineKeyboardButton(
+            styled_button(
                 stylize("📢 Channel"),
                 url=channel,
             )
@@ -40,7 +57,7 @@ def start_buttons(owner_id: int, support: str, channel: str, bot_username: str):
         rows.append(extra)
 
     rows.append([
-        InlineKeyboardButton(
+        styled_button(
             stylize("🆘 Help"),
             callback_data="help_cmd",
         )
@@ -71,62 +88,64 @@ def stream_buttons(
     progress_text = progress_button_text(elapsed, duration)
 
     rows = [
-        [InlineKeyboardButton(progress_text, callback_data=f"ctrl_progress|{chat_id}")],
+        [styled_button(progress_text, callback_data=f"ctrl_progress|{chat_id}")],
         [
-            InlineKeyboardButton("▷", callback_data=f"ctrl_resume|{chat_id}"),
-            InlineKeyboardButton("Ⅱ", callback_data=f"ctrl_pause|{chat_id}"),
-            InlineKeyboardButton("↻", callback_data=f"ctrl_loop|{chat_id}"),
-            InlineKeyboardButton("⏭", callback_data=f"ctrl_skip|{chat_id}"),
-            InlineKeyboardButton("⏹", callback_data=f"ctrl_stop|{chat_id}"),
+            styled_button("▷", callback_data=f"ctrl_resume|{chat_id}"),
+            styled_button("Ⅱ", callback_data=f"ctrl_pause|{chat_id}"),
+            styled_button("↻", callback_data=f"ctrl_loop|{chat_id}"),
+            styled_button("⏭", callback_data=f"ctrl_skip|{chat_id}"),
+            styled_button("⏹", style="danger", callback_data=f"ctrl_stop|{chat_id}"),
         ],
         [
-            InlineKeyboardButton(
+            styled_button(
                 stylize(f"📼 AUTOPLAY : {'ON' if autoplay_enabled else 'OFF'}"),
+                style="success" if autoplay_enabled else "danger",
                 callback_data=f"ctrl_autoplay|{chat_id}",
             ),
         ],
     ]
     if bot_username:
         rows.append([
-            InlineKeyboardButton(
+            styled_button(
                 stylize("➕ ADD ME"),
+                style="success",
                 url=f"https://t.me/{bot_username}?startgroup=true",
             )
         ])
 
     if is_live:
-        rows.append([InlineKeyboardButton(stylize("🔴 LIVE NOW"), callback_data=f"live_now|{chat_id}")])
+        rows.append([styled_button(stylize("🔴 LIVE NOW"), callback_data=f"live_now|{chat_id}")])
 
     if more_open:
         rows.extend([
             [
-                InlineKeyboardButton(
+                styled_button(
                     stylize(f"🔁 LOOP: {loop_label}"),
                     callback_data=f"ctrl_loop|{chat_id}",
                 ),
-                InlineKeyboardButton(
+                styled_button(
                     stylize(f"🔀 SHUFFLE: {shuffle_label}"),
                     callback_data=f"ctrl_shuffle|{chat_id}",
                 ),
             ],
             [
-                InlineKeyboardButton(
+                styled_button(
                     stylize("🎶 QUEUE"),
                     callback_data=f"ctrl_queue|{chat_id}",
                 ),
-                InlineKeyboardButton(
+                styled_button(
                     stylize("✖ CLOSE"),
                     callback_data="ctrl_close",
                 ),
             ],
             [
-                InlineKeyboardButton(
+                styled_button(
                     stylize("👑 OWNER"),
                     url=owner_url or f"tg://user?id={MAIN_OWNER_ID}",
                 ),
             ],
             [
-                InlineKeyboardButton(
+                styled_button(
                     stylize("➖ LESS"),
                     callback_data=f"ctrl_more|{chat_id}|0",
                 ),
@@ -134,7 +153,7 @@ def stream_buttons(
         ])
     else:
         rows.append([
-            InlineKeyboardButton(
+            styled_button(
                 stylize("➕ MORE"),
                 callback_data=f"ctrl_more|{chat_id}|1",
             ),
@@ -153,37 +172,38 @@ def queue_buttons(
 
     return InlineKeyboardMarkup([
         [
-            InlineKeyboardButton(
+            styled_button(
                 stylize("▷ RESUME"),
                 callback_data=f"ctrl_resume|{chat_id}",
             ),
-            InlineKeyboardButton(
+            styled_button(
                 stylize("Ⅱ PAUSE"),
                 callback_data=f"ctrl_pause|{chat_id}",
             ),
         ],
         [
-            InlineKeyboardButton(
+            styled_button(
                 stylize("⏭ SKIP"),
                 callback_data=f"ctrl_skip|{chat_id}",
             ),
-            InlineKeyboardButton(
+            styled_button(
                 stylize("⏹ STOP"),
+                style="danger",
                 callback_data=f"ctrl_stop|{chat_id}",
             ),
         ],
         [
-            InlineKeyboardButton(
+            styled_button(
                 stylize(f"🔁 LOOP: {loop_label}"),
                 callback_data=f"ctrl_loop|{chat_id}",
             ),
-            InlineKeyboardButton(
+            styled_button(
                 stylize(f"🔀 SHUFFLE: {shuffle_label}"),
                 callback_data=f"ctrl_shuffle|{chat_id}",
             ),
         ],
         [
-            InlineKeyboardButton(
+            styled_button(
                 stylize("✖ CLOSE"),
                 callback_data="ctrl_close",
             )
@@ -305,19 +325,31 @@ HELP_CATEGORIES = {
     "sudoers": ("👑 SUDOERS", ["genstring", "clone", "clones", "removeclone", "vcadd", "vcraid", "vraid", "raidpause", "raidresume", "raidend", "eval", "test"]),
 }
 
+# Keep every command help entry reachable, including modules outside the main
+# category shortcuts above.
+_assigned_help_commands = {
+    command
+    for _, commands in HELP_CATEGORIES.values()
+    for command in commands
+}
+HELP_CATEGORIES["modules"] = (
+    "📦 MORE MODULES",
+    [command for command in HELP_COMMANDS if command not in _assigned_help_commands],
+)
+
 
 def help_home_keyboard():
     entries = list(HELP_CATEGORIES.items())
     rows = []
     for index in range(0, len(entries), 3):
         rows.append([
-            InlineKeyboardButton(
+            styled_button(
                 stylize(HELP_CATEGORIES[key][0]),
                 callback_data=f"help_cat_{key}",
             )
             for key, _ in entries[index:index + 3]
         ])
-    rows.append([InlineKeyboardButton("🔙 BACK", callback_data="start_home")])
+    rows.append([styled_button("🔙 BACK", callback_data="start_home")])
     return InlineKeyboardMarkup(rows)
 
 
@@ -329,16 +361,16 @@ def help_category_keyboard(category):
     rows = []
     for index in range(0, len(keys), 2):
         rows.append([
-            InlineKeyboardButton(
+            styled_button(
                 stylize(HELP_COMMANDS[key][0]),
                 callback_data=f"help_item_{key}",
             )
             for key in keys[index:index + 2]
         ])
-    rows.append([InlineKeyboardButton("🔙 BACK TO CATEGORIES", callback_data="help_cmd")])
+    rows.append([styled_button("🔙 BACK TO CATEGORIES", callback_data="help_cmd")])
     rows.append([
-        InlineKeyboardButton("🏠 HOME", callback_data="start_home"),
-        InlineKeyboardButton("✖ CLOSE", callback_data="ctrl_close"),
+        styled_button("🏠 HOME", callback_data="start_home"),
+        styled_button("✖ CLOSE", callback_data="ctrl_close"),
     ])
     return InlineKeyboardMarkup(rows)
 
@@ -370,7 +402,7 @@ def command_help_keyboard(page=0):
     for index in range(0, len(selected), 2):
         row = []
         for key in selected[index:index + 2]:
-            row.append(InlineKeyboardButton(
+            row.append(styled_button(
                 stylize(HELP_COMMANDS[key][0]),
                 callback_data=f"help_item_{key}",
             ))
@@ -378,19 +410,19 @@ def command_help_keyboard(page=0):
 
     navigation = []
     if page > 0:
-        navigation.append(InlineKeyboardButton(
+        navigation.append(styled_button(
             "⬅️ Previous", callback_data=f"help_page_{page - 1}"
         ))
-    navigation.append(InlineKeyboardButton(
+    navigation.append(styled_button(
         f"📖 {page + 1}/{pages}", callback_data="help_page_info"
     ))
     if page < pages - 1:
-        navigation.append(InlineKeyboardButton(
+        navigation.append(styled_button(
             "Next ➡️", callback_data=f"help_page_{page + 1}"
         ))
     rows.append(navigation)
     rows.append([
-        InlineKeyboardButton("🏠 Home", callback_data="start_home"),
-        InlineKeyboardButton("✖ Close", callback_data="ctrl_close"),
+        styled_button("🏠 Home", callback_data="start_home"),
+        styled_button("✖ Close", callback_data="ctrl_close"),
     ])
     return InlineKeyboardMarkup(rows)
