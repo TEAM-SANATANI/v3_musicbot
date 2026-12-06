@@ -392,6 +392,20 @@ def register_start_handlers(app):
             help_category_keyboard(category),
         )
 
+    @app.on_callback_query(filters.regex(r"^help_cat_page\\|([a-z0-9_]+)\\|(\\d+)$"))
+    async def help_category_page_callback(client, query: CallbackQuery):
+        category = query.matches[0].group(1)
+        page = int(query.matches[0].group(2))
+        if category not in HELP_CATEGORIES:
+            await query.answer("Unknown help category.", show_alert=True)
+            return
+        await query.answer()
+        await _edit_menu(
+            query,
+            f"<b>{HELP_CATEGORIES[category][0]}</b>\\n\\nChoose a command to view its full usage and permissions.",
+            help_category_keyboard(category, page),
+        )
+
     @app.on_callback_query(filters.regex(r"^help_page_(\d+)$"))
     async def help_page_callback(client, query: CallbackQuery):
         page = int(query.matches[0].group(1))
