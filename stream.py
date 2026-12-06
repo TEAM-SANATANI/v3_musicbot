@@ -110,6 +110,7 @@ class MusicStream:
                         skip_current=False,
                     )
                 else:
+                    await music_queue.set_current(chat_id, None)
                     LOGGER.info("Autoplay is disabled in chat %s; waiting for manual play.", chat_id)
 
             except Exception:
