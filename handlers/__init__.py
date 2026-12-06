@@ -9,6 +9,7 @@ from .chatbot import register_chatbot_handlers
 from .adisa import register_adisa_handlers
 from .autotag import register_autotag_handlers
 from .tagall import register_tagall_handlers
+from .thumbnail import register_thumbnail_handlers
 from .translate import register_translate_handlers
 from .whisper import register_whisper_handlers
 from .student_protection import register_handlers as register_student_protection
@@ -62,6 +63,7 @@ def register_handlers(app, stream, assistant, include_clone=True):
     register_adisa_handlers(app)
     register_autotag_handlers(app)
     register_tagall_handlers(app)
+    register_thumbnail_handlers(app, stream)
     register_translate_handlers(app)
     register_whisper_handlers(app)
     register_bin_handlers(app)
