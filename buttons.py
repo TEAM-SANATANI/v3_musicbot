@@ -26,10 +26,6 @@ def styled_button(text, *args, style="primary", **kwargs):
 def start_buttons(owner_id: int, support: str, channel: str, bot_username: str):
     rows = []
 
-    rows.append([styled_button(stylize('🖼 THUMBNAIL : ' + ('ON' if thumbnail_enabled else 'OFF')), style='success' if thumbnail_enabled else 'danger', callback_data=f'ctrl_thumbnail|{chat_id}')])
-
-    rows.append([styled_button(stylize(f"🖼 THUMBNAIL : {'ON' if thumbnail_enabled else 'OFF'}"), style="success" if thumbnail_enabled else "danger", callback_data=f"ctrl_thumbnail|{chat_id}")])
-
     if bot_username:
         rows.append([
             styled_button(
