@@ -27,13 +27,22 @@ def _decrypt(value: str) -> str:
         raise RuntimeError("Stored clone assistant session could not be decrypted.")
 
 
-async def save_clone_assistant(slot: int, session_string: str, user_id: int):
+async def save_clone_assistant(slot: int, session_string: str, user_id: int, account_id: int):
     if slot < 1 or slot > 5:
         raise ValueError("Assistant slot must be between 1 and 5.")
+    duplicate = await assistant_col.find_one(
+        {"telegram_user_id": int(account_id), "_id": {"$ne": slot}}
+    )
+    if duplicate:
+        raise ValueError("Each clone must use a different assistant account.")
     encrypted = _encrypt(session_string)
     await assistant_col.update_one(
         {"_id": slot},
-        {"$set": {"encrypted_session": encrypted, "updated_by": int(user_id)}},
+        {"$set": {
+            "encrypted_session": encrypted,
+            "updated_by": int(user_id),
+            "telegram_user_id": int(account_id),
+        }},
         upsert=True,
     )
 
