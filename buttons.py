@@ -349,6 +349,7 @@ def help_home_keyboard():
             )
             for key, _ in entries[index:index + 3]
         ])
+    rows.append([styled_button("📚 ALL COMMANDS", callback_data="help_page_0")])
     rows.append([styled_button("🔙 BACK", callback_data="start_home")])
     return InlineKeyboardMarkup(rows)
 
@@ -421,8 +422,9 @@ def command_help_keyboard(page=0):
             "Next ➡️", callback_data=f"help_page_{page + 1}"
         ))
     rows.append(navigation)
+    rows.append([styled_button("🔙 BACK TO CATEGORIES", callback_data="help_cmd")])
     rows.append([
         styled_button("🏠 Home", callback_data="start_home"),
-        styled_button("✖ Close", callback_data="ctrl_close"),
+        styled_button("✖ Close", callback_data="ctrl_close", style="danger"),
     ])
     return InlineKeyboardMarkup(rows)
