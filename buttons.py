@@ -94,32 +94,46 @@ def stream_buttons(
             styled_button("▷", callback_data=f"ctrl_resume|{chat_id}"),
             styled_button("Ⅱ", callback_data=f"ctrl_pause|{chat_id}"),
             styled_button("↻", callback_data=f"ctrl_loop|{chat_id}"),
-            styled_button("⏭", callback_data=f"ctrl_skip|{chat_id}"),
-            styled_button("⏹", style="danger", callback_data=f"ctrl_stop|{chat_id}"),
-        ],
-        [
-            styled_button(
-                stylize(f"📼 AUTOPLAY : {'ON' if autoplay_enabled else 'OFF'}"),
-                style="success" if autoplay_enabled else "danger",
-                callback_data=f"ctrl_autoplay|{chat_id}",
-            ),
+            styled_button("‣‣I", callback_data=f"ctrl_skip|{chat_id}"),
+            styled_button("▢", style="danger", callback_data=f"ctrl_stop|{chat_id}"),
         ],
     ]
-    rows.append([styled_button(stylize(f"🖼 THUMBNAIL : {'ON' if thumbnail_enabled else 'OFF'}"), style="success" if thumbnail_enabled else "danger", callback_data=f"ctrl_thumbnail|{chat_id}")])
-
-    if bot_username:
-        rows.append([
-            styled_button(
-                stylize("➕ ADD ME"),
-                style="success",
-                url=f"https://t.me/{bot_username}?startgroup=true",
-            )
-        ])
-
-    if is_live:
-        rows.append([styled_button(stylize("🔴 LIVE NOW"), callback_data=f"live_now|{chat_id}")])
 
     if more_open:
+        rows.extend([
+            [
+                styled_button(
+                    stylize(f"📼 AUTOPLAY : {'ON' if autoplay_enabled else 'OFF'}"),
+                    style="success" if autoplay_enabled else "danger",
+                    callback_data=f"ctrl_autoplay|{chat_id}",
+                ),
+            ],
+            [
+                styled_button(
+                    stylize(f"🖼 THUMBNAIL : {'ON' if thumbnail_enabled else 'OFF'}"),
+                    style="success" if thumbnail_enabled else "danger",
+                    callback_data=f"ctrl_thumbnail|{chat_id}",
+                ),
+            ],
+        ])
+
+        if bot_username:
+            rows.append([
+                styled_button(
+                    stylize("➕ ADD ME"),
+                    style="success",
+                    url=f"https://t.me/{bot_username}?startgroup=true",
+                )
+            ])
+
+        if is_live:
+            rows.append([
+                styled_button(
+                    stylize("🔴 LIVE NOW"),
+                    callback_data=f"live_now|{chat_id}",
+                )
+            ])
+
         rows.extend([
             [
                 styled_button(
@@ -136,12 +150,6 @@ def stream_buttons(
                     stylize("🎶 QUEUE"),
                     callback_data=f"ctrl_queue|{chat_id}",
                 ),
-                styled_button(
-                    stylize("✖ CLOSE"),
-                    callback_data="ctrl_close",
-                ),
-            ],
-            [
                 styled_button(
                     stylize("👑 OWNER"),
                     url=owner_url or f"tg://user?id={MAIN_OWNER_ID}",
