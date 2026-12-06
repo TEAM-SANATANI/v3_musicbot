@@ -7,12 +7,12 @@ from contextlib import suppress
 from pyrogram import filters
 from pyrogram.enums import ChatMemberStatus, ParseMode
 
-from buttons import stream_buttons
+from buttons import queue_notice_buttons, stream_buttons
 from music import music_queue
 from .callbacks import start_progress_updater
 from config import OWNER_ID, SUDO_USERS
 from database.mongodb import get_chat_settings
-from player_ui import add_requester, now_playing_caption
+from player_ui import add_requester, now_playing_caption, queue_track_caption
 from owner_manager import get_owner_url
 from thumbnails import get_thumb, save_requester_avatar
 from youtube import (
@@ -497,15 +497,26 @@ def register_play_handlers(app, stream, assistant=None):
                 media_type=media_type,
             )
 
-            if result == "queued":
+            if isinstance(result, tuple) and result[0] == "queued":
+                queue_position = result[1]
+                queue_caption = queue_track_caption(
+                    track,
+                    position=queue_position,
+                )
+                queue_keyboard = queue_notice_buttons(chat_id)
+
                 if status:
                     await status.edit_text(
-                        stylize("Track added to the queue.")
+                        queue_caption,
+                        reply_markup=queue_keyboard,
+                        parse_mode=ParseMode.HTML,
                     )
                 else:
                     await client.send_message(
                         chat_id,
-                        stylize("Track added to the queue."),
+                        queue_caption,
+                        reply_markup=queue_keyboard,
+                        parse_mode=ParseMode.HTML,
                     )
                 return
 
