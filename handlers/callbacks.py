@@ -500,24 +500,8 @@ def register_callback_handlers(app, stream):
             if action == "ctrl_thumbnail":
                 settings = await get_chat_settings(chat_id) or {}
                 enabled = not settings.get("thumbnail_enabled", True)
-                from database.mongodb import update_chat_settings
-                await update_chat_settings(chat_id, "thumbnail_enabled", enabled)
-                current = await music_queue.get_current(chat_id)
-                if current:
-                    thumbnail = current.get("thumbnail")
-                    caption = now_playing_caption(current)
-                    if enabled and thumbnail:
-                        await message.edit_media(
-                            InputMediaPhoto(media=thumbnail, caption=caption, parse_mode=ParseMode.HTML),
-                            reply_markup=message.reply_markup,
-                        )
-                    elif not enabled and getattr(message, "photo", None):
-                        await message.edit_text(
-                            caption, parse_mode=ParseMode.HTML,
-                            reply_markup=message.reply_markup,
-                            disable_web_page_preview=True,
-                        )
-                await refresh_player_keyboard(client, chat_id, stream)
+                from .thumbnail import set_thumbnail_preference
+                await set_thumbnail_preference(client, chat_id, enabled, stream)
                 await query.answer(stylize(f"Thumbnail {'enabled' if enabled else 'disabled'}."))
                 return
 
