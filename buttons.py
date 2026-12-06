@@ -173,6 +173,19 @@ def stream_buttons(
     return InlineKeyboardMarkup(rows)
 
 
+
+def queue_notice_buttons(chat_id: int):
+    """Compact playback controls shown on each queued-track notification."""
+    return InlineKeyboardMarkup([
+        [
+            styled_button("Ⅱ", callback_data=f"ctrl_pause|{chat_id}"),
+            styled_button("▷", callback_data=f"ctrl_resume|{chat_id}"),
+            styled_button("▢", style="danger", callback_data=f"ctrl_stop|{chat_id}"),
+            styled_button("‣‣I", callback_data=f"ctrl_skip|{chat_id}"),
+        ]
+    ])
+
+
 def queue_buttons(
     chat_id: int,
     loop_mode="off",
