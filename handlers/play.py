@@ -8,6 +8,7 @@ from pyrogram import filters
 from pyrogram.enums import ChatMemberStatus, ParseMode
 
 from buttons import stream_buttons
+from music import music_queue
 from .callbacks import start_progress_updater
 from config import OWNER_ID, SUDO_USERS
 from database.mongodb import get_chat_settings
@@ -300,6 +301,8 @@ async def send_player_card(client, chat_id, track, stream):
         duration=track.get("duration", 0),
         owner_url=track.get("_owner_url"),
         is_live=track.get("is_live", False),
+        autoplay_enabled=await music_queue.is_autoplay(chat_id),
+        bot_username=(await client.get_me()).username,
     )
 
     thumbnail = track.get("thumbnail")
