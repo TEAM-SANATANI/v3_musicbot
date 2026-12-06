@@ -115,6 +115,7 @@ async def main():
         LOGGER.info("Assistant account connected.")
 
         music_stream = setup_stream(assistant)
+        music_stream.bot_username = me.username
         await music_stream.start()
         LOGGER.info("Music stream initialized.")
 
