@@ -127,6 +127,7 @@ async def refresh_player_keyboard(client, chat_id, stream):
             is_live=state.get("track", {}).get("is_live", False),
             autoplay_enabled=await music_queue.is_autoplay(chat_id),
             bot_username=(await client.get_me()).username,
+            thumbnail_enabled=(await get_chat_settings(chat_id) or {}).get('thumbnail_enabled', True),
         )
 
         await message.edit_reply_markup(reply_markup=keyboard)
@@ -494,6 +495,30 @@ def register_callback_handlers(app, stream):
                 await query.answer(
                     stylize("More controls opened." if parts[2] == "1" else "Extra controls hidden.")
                 )
+                return
+
+            if action == "ctrl_thumbnail":
+                settings = await get_chat_settings(chat_id) or {}
+                enabled = not settings.get("thumbnail_enabled", True)
+                from database.mongodb import update_chat_settings
+                await update_chat_settings(chat_id, "thumbnail_enabled", enabled)
+                current = await music_queue.get_current(chat_id)
+                if current:
+                    thumbnail = current.get("thumbnail")
+                    caption = now_playing_caption(current)
+                    if enabled and thumbnail:
+                        await message.edit_media(
+                            InputMediaPhoto(media=thumbnail, caption=caption, parse_mode=ParseMode.HTML),
+                            reply_markup=message.reply_markup,
+                        )
+                    elif not enabled and getattr(message, "photo", None):
+                        await message.edit_text(
+                            caption, parse_mode=ParseMode.HTML,
+                            reply_markup=message.reply_markup,
+                            disable_web_page_preview=True,
+                        )
+                await refresh_player_keyboard(client, chat_id, stream)
+                await query.answer(stylize(f"Thumbnail {'enabled' if enabled else 'disabled'}."))
                 return
 
             if action == "ctrl_autoplay":
