@@ -168,7 +168,13 @@ def register_clone_handlers(app):
         filters.private
         & filters.text
         & ~filters.command(
-            ["start", "clone", "help", "cancel", "clones", "removeclone"]
+            [
+                "start", "clone", "help", "cancel", "clones", "removeclone",
+                "clonestring1", "clonestring2", "clonestring3",
+                "clonestring4", "clonestring5", "clonestrings",
+                "clearclonestring1", "clearclonestring2", "clearclonestring3",
+                "clearclonestring4", "clearclonestring5",
+            ]
         )
     )
     async def receive_token(client, message: Message):
