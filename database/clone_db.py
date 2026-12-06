@@ -146,3 +146,9 @@ async def set_clone_assistant_slot(bot_token: str, slot: int):
         {"bot_token": bot_token, "is_active": True},
         {"$set": {"assistant_slot": int(slot)}},
     )
+
+
+async def get_clone_by_assistant_slot(slot: int):
+    return await clone_col.find_one(
+        {"assistant_slot": int(slot), "is_active": True}
+    )
