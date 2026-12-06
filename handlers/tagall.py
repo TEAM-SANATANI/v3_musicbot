@@ -149,7 +149,7 @@ def register_tagall_handlers(app):
             return await message.reply_text("🛑 TagAll will stop after the current message.")
         await message.reply_text("🛑 Pending TagAll selection cancelled.")
 
-    @app.on_callback_query(filters.regex(r"^tagcancel\\|"))
+    @app.on_callback_query(filters.regex(r"^tagcancel\|"))
     async def tagall_cancel_callback(client, query):
         try:
             _, chat_text, user_text = query.data.split("|", 2)
@@ -173,7 +173,7 @@ def register_tagall_handlers(app):
             except Exception:
                 pass
 
-    @app.on_callback_query(filters.regex(r"^taglimit\\|"))
+    @app.on_callback_query(filters.regex(r"^taglimit\|"))
     async def tagall_limit_callback(client, query):
         try:
             _, chat_text, user_text, limit_text = query.data.split("|", 3)
