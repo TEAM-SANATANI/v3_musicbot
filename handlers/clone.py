@@ -164,18 +164,15 @@ def register_clone_handlers(app):
         else:
             await message.reply_text("❌ Could not remove clone.")
 
-    @app.on_message(
-        filters.private
-        & filters.text
-        & ~filters.command(
-            [
-                "start", "clone", "help", "cancel", "clones", "removeclone",
-                "clonestring1", "clonestring2", "clonestring3",
-                "clonestring4", "clonestring5", "clonestrings",
-                "clearclonestring1", "clearclonestring2", "clearclonestring3",
-                "clearclonestring4", "clearclonestring5",
-            ]
+    waiting_for_clone_token = filters.create(
+        lambda _, __, message: bool(
+            message.from_user and message.from_user.id in clone_waiting
         )
+    )
+
+    @app.on_message(
+        filters.private & filters.text & waiting_for_clone_token,
+        group=1,
     )
     async def receive_token(client, message: Message):
         if not message.from_user:
