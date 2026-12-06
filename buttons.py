@@ -356,24 +356,58 @@ def help_home_keyboard():
     return InlineKeyboardMarkup(rows)
 
 
-def help_category_keyboard(category):
+def help_category_keyboard(category, page=0):
+    from math import ceil
+
     item = HELP_CATEGORIES.get(category)
     if not item:
         return help_home_keyboard()
+
     keys = [key for key in item[1] if key in HELP_COMMANDS]
+    page_size = 5
+    pages = max(1, ceil(len(keys) / page_size))
+    page = max(0, min(int(page), pages - 1))
+    selected = keys[page * page_size:(page + 1) * page_size]
+
     rows = []
-    for index in range(0, len(keys), 2):
+    for key in selected:
         rows.append([
             styled_button(
                 stylize(HELP_COMMANDS[key][0]),
+                style="primary",
                 callback_data=f"help_item_{key}",
             )
-            for key in keys[index:index + 2]
         ])
-    rows.append([styled_button("🔙 BACK TO CATEGORIES", callback_data="help_cmd")])
+
+    if pages > 1:
+        navigation = []
+        if page > 0:
+            navigation.append(styled_button(
+                "⬅️ Previous",
+                style="primary",
+                callback_data=f"help_cat_page|{category}|{page - 1}",
+            ))
+        navigation.append(styled_button(
+            f"📖 {page + 1}/{pages}",
+            style="primary",
+            callback_data="help_page_info",
+        ))
+        if page < pages - 1:
+            navigation.append(styled_button(
+                "Next ➡️",
+                style="primary",
+                callback_data=f"help_cat_page|{category}|{page + 1}",
+            ))
+        rows.append(navigation)
+
+    rows.append([styled_button(
+        "🔙 BACK TO CATEGORIES",
+        style="primary",
+        callback_data="help_cmd",
+    )])
     rows.append([
-        styled_button("🏠 HOME", callback_data="start_home"),
-        styled_button("✖ CLOSE", callback_data="ctrl_close"),
+        styled_button("🏠 HOME", style="success", callback_data="start_home"),
+        styled_button("✖ CLOSE", style="danger", callback_data="ctrl_close"),
     ])
     return InlineKeyboardMarkup(rows)
 
