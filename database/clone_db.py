@@ -7,7 +7,7 @@ import os
 
 LOGGER = logging.getLogger(__name__)
 
-MAX_CLONES = max(1, int(os.getenv("MAX_CLONES", "5")))
+MAX_CLONES = min(5, max(1, int(os.getenv("MAX_CLONES", "5"))))
 
 clone_col = database["clones"]
 
@@ -34,6 +34,13 @@ async def save_clone(
             if existing.get("is_active", True):
                 return False
 
+            occupied = await clone_col.distinct(
+                "assistant_slot",
+                {"is_active": True, "assistant_slot": {"$ne": None}, "_id": {"$ne": existing["_id"]}},
+            )
+            available_slots = [slot for slot in range(1, 6) if slot not in occupied]
+            if not available_slots:
+                return False
             await clone_col.update_one(
                 {"_id": existing["_id"]},
                 {
@@ -41,6 +48,7 @@ async def save_clone(
                         "is_active": True,
                         "owner_id": owner_id,
                         "bot_username": bot_username,
+                        "assistant_slot": existing.get("assistant_slot") or available_slots[0],
                     }
                 },
             )
@@ -131,3 +139,10 @@ async def get_clones_by_owner(owner_id: int):
     ).sort("_id", 1)
 
     return await cursor.to_list(length=MAX_CLONES)
+
+
+async def set_clone_assistant_slot(bot_token: str, slot: int):
+    await clone_col.update_one(
+        {"bot_token": bot_token, "is_active": True},
+        {"$set": {"assistant_slot": int(slot)}},
+    )
