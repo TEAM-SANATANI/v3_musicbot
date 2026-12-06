@@ -435,7 +435,7 @@ class MusicStream:
                     item.get("title", "Unknown"),
                 )
 
-                return "queued"
+                return ("queued", position)
 
             try:
 
