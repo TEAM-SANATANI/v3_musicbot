@@ -396,7 +396,11 @@ def register_start_handlers(app):
     async def help_page_callback(client, query: CallbackQuery):
         page = int(query.matches[0].group(1))
         await query.answer()
-        await _edit_menu(query, _help_home_text(), command_help_keyboard(page))
+        await _edit_menu(
+            query,
+            "📚 <b>ALL MODULES & COMMANDS</b>\\n\\nSelect any command to view its full help, usage and permissions.",
+            command_help_keyboard(page),
+        )
 
     @app.on_callback_query(filters.regex(r"^help_page_info$"))
     async def help_page_info_callback(client, query: CallbackQuery):
