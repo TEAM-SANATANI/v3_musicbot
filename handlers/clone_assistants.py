@@ -114,12 +114,12 @@ async def _validate_and_save(message, slot, session):
                 await clone_manager.stop_clone(token)
             started = await clone_manager.start_clone(clone_data)
             clone_status = (
-                "\\n🤖 Assigned clone started with this assistant."
+                "\n🤖 Assigned clone started with this assistant."
                 if started
-                else "\\n⚠️ Session saved, but the assigned clone could not start. Check logs."
+                else "\n⚠️ Session saved, but the assigned clone could not start. Check logs."
             )
         else:
-            clone_status = "\\nNo clone is assigned to this slot yet."
+            clone_status = "\nNo clone is assigned to this slot yet."
 
         await status.edit_text(
             f"✅ Clone assistant {slot} session saved securely. "
