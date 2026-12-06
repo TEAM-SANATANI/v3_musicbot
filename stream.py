@@ -250,9 +250,11 @@ class MusicStream:
             if not video_id:
                 video_id = None
 
+            settings = await self.get_media_settings(chat_id)
+            thumbnail_enabled = settings.get('thumbnail_enabled', True)
             thumb = None
 
-            if video_id:
+            if video_id and thumbnail_enabled:
                 thumb = await get_thumb(
                     videoid=video_id,
                     title=track.get("title", "Unknown Track"),
@@ -271,6 +273,7 @@ class MusicStream:
                 is_live=track.get("is_live", False),
                 autoplay_enabled=await music_queue.is_autoplay(chat_id),
                 bot_username=self.bot_username,
+                thumbnail_enabled=thumbnail_enabled,
             )
 
             if thumb:
