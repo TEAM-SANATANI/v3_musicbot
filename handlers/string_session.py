@@ -206,7 +206,17 @@ def register_string_session_handlers(app):
             prompt + "\n\n/cancel to stop."
         )
 
-    @app.on_message(filters.private & filters.command("cancel"))
+    waiting_for_string_cancel = filters.create(
+        lambda _, __, message: bool(
+            message.from_user and message.from_user.id in FLOW
+        )
+    )
+
+    @app.on_message(
+        filters.private
+        & filters.command("cancel")
+        & waiting_for_string_cancel
+    )
     async def cancel(_, message):
         if not message.from_user:
             return
