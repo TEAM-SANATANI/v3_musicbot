@@ -65,7 +65,8 @@ def register_clone_assistant_handlers(app):
             "clonestring4", "clonestring5", "clonestrings",
             "clearclonestring1", "clearclonestring2", "clearclonestring3",
             "clearclonestring4", "clearclonestring5",
-        ])
+        ]),
+        group=1,
     )
     async def receive_session(_, message: Message):
         if not message.from_user:
