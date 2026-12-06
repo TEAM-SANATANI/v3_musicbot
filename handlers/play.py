@@ -510,6 +510,7 @@ def register_play_handlers(app, stream, assistant=None):
                         queue_caption,
                         reply_markup=queue_keyboard,
                         parse_mode=ParseMode.HTML,
+                        disable_web_page_preview=True,
                     )
                 else:
                     await client.send_message(
@@ -517,6 +518,7 @@ def register_play_handlers(app, stream, assistant=None):
                         queue_caption,
                         reply_markup=queue_keyboard,
                         parse_mode=ParseMode.HTML,
+                        disable_web_page_preview=True,
                     )
                 return
 
