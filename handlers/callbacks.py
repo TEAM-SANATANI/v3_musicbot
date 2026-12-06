@@ -125,6 +125,8 @@ async def refresh_player_keyboard(client, chat_id, stream):
             owner_url=state.get("track", {}).get("_owner_url"),
             more_open=chat_id in _MORE_OPEN,
             is_live=state.get("track", {}).get("is_live", False),
+            autoplay_enabled=await music_queue.is_autoplay(chat_id),
+            bot_username=(await client.get_me()).username,
         )
 
         await message.edit_reply_markup(reply_markup=keyboard)
@@ -186,6 +188,8 @@ async def update_player_message(client, player_message, track, chat_id, stream):
         shuffle=shuffle_enabled,
         owner_url=track.get("_owner_url"),
         is_live=track.get("is_live", False),
+        autoplay_enabled=await music_queue.is_autoplay(chat_id),
+        bot_username=(await client.get_me()).username,
     )
 
     if player_message:
@@ -490,6 +494,12 @@ def register_callback_handlers(app, stream):
                 await query.answer(
                     stylize("More controls opened." if parts[2] == "1" else "Extra controls hidden.")
                 )
+                return
+
+            if action == "ctrl_autoplay":
+                enabled = await music_queue.toggle_autoplay(chat_id)
+                await refresh_player_keyboard(client, chat_id, stream)
+                await query.answer(stylize(f"Autoplay {'enabled' if enabled else 'disabled'}."))
                 return
 
             if action == "ctrl_progress":
