@@ -388,7 +388,7 @@ def register_start_handlers(app):
         await query.answer()
         await _edit_menu(
             query,
-            f"<b>{HELP_CATEGORIES[category][0]}</b>\\n\\nChoose a command to view its full usage and permissions.",
+            f"<b>{HELP_CATEGORIES[category][0]}</b>\n\nChoose a command to view its full usage and permissions.",
             help_category_keyboard(category),
         )
 
