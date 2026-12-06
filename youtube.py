@@ -192,18 +192,10 @@ def _make_options(selected_format=None):
     else:
         options["format"] = "bestaudio/best"
 
-    options["extractor_args"] = {
-        "youtube": {
-            "player_client": ["android", "ios", "web", "tv", "mweb"],
-            "player_skip": ["webpage", "configs"],
-        }
-    }
-
+    # Let yt-dlp choose its maintained default YouTube player clients.
+    # Skipping webpage/config extraction can leave the extractor without
+    # the player URL and trigger "No player URL available".
     options["remote_components"] = ["ejs:github"]
-
-    options["extractor_args"]["youtube-wpc"] = {
-        "browser_path": [os.getenv("YOUTUBE_BROWSER_PATH", "/usr/bin/chromium")],
-    }
 
     return options
 
