@@ -127,6 +127,10 @@ async def _validate_and_save(message, slot, session):
         )
     except Exception as exc:
         LOGGER.warning("Clone assistant %s session validation failed: %s", slot, type(exc).__name__)
+        try:
+            await message.delete()
+        except Exception:
+            pass
         await status.edit_text(
             f"❌ Could not validate assistant {slot} session. "
             "Check that it is a valid Pyrogram user session."
