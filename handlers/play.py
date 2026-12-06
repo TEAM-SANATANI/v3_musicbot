@@ -443,7 +443,8 @@ def register_play_handlers(app, stream, assistant=None):
                 or replied_media.voice
                 or (
                     replied_media.document
-                    if (replied_media.document.mime_type or "").lower().startswith("audio/")
+                    if replied_media.document
+                    and (replied_media.document.mime_type or "").lower().startswith("audio/")
                     else None
                 )
             )
