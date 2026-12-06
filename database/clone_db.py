@@ -51,11 +51,20 @@ async def save_clone(
         if count >= MAX_CLONES:
             return False
 
+        occupied = await clone_col.distinct(
+            "assistant_slot",
+            {"is_active": True, "assistant_slot": {"$ne": None}},
+        )
+        available_slots = [slot for slot in range(1, 6) if slot not in occupied]
+        if not available_slots:
+            return False
+
         await clone_col.insert_one(
             {
                 "owner_id": owner_id,
                 "bot_token": bot_token,
                 "bot_username": bot_username,
+                "assistant_slot": available_slots[0],
                 "is_active": True,
             }
         )
