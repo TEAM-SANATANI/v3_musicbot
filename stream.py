@@ -120,6 +120,8 @@ class MusicStream:
                         skip_current=False,
                     )
                 else:
+                    current_track = await music_queue.get_current(chat_id)
+                    self._cleanup_local_track(current_track)
                     await music_queue.set_current(chat_id, None)
                     LOGGER.info("Autoplay is disabled in chat %s; waiting for manual play.", chat_id)
 
