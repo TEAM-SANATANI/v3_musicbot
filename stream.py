@@ -48,7 +48,8 @@ class MusicStream:
 
         self.locks = {}
         self.started = False
-        self.player_messages = {}\n        self.bot_username = None
+        self.player_messages = {}
+        self.bot_username = None
 
         self._start_lock = asyncio.Lock()
         self._shutdown_lock = asyncio.Lock()
