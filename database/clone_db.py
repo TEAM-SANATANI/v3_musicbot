@@ -48,7 +48,7 @@ async def save_clone(
                         "is_active": True,
                         "owner_id": owner_id,
                         "bot_username": bot_username,
-                        "assistant_slot": existing.get("assistant_slot") or available_slots[0],
+                        "assistant_slot": existing.get("assistant_slot") if existing.get("assistant_slot") in available_slots else available_slots[0],
                     }
                 },
             )
