@@ -48,7 +48,7 @@ class MusicStream:
 
         self.locks = {}
         self.started = False
-        self.player_messages = {}
+        self.player_messages = {}\n        self.bot_username = None
 
         self._start_lock = asyncio.Lock()
         self._shutdown_lock = asyncio.Lock()
@@ -264,7 +264,7 @@ class MusicStream:
                 )
 
             caption = now_playing_caption(track)
-            keyboard = stream_buttons(chat_id, is_live=track.get("is_live", False))
+            keyboard = stream_buttons(\n                chat_id,\n                is_live=track.get("is_live", False),\n                autoplay_enabled=await music_queue.is_autoplay(chat_id),\n                bot_username=self.bot_username,\n            )
 
             if thumb:
                 try:
