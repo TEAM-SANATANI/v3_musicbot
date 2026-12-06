@@ -14,6 +14,12 @@ from database.clone_assistant_db import (
 
 LOGGER = logging.getLogger(__name__)
 WAITING = {}
+SESSION_COMMANDS = [
+    *(f"clonestring{slot}" for slot in range(1, 6)),
+    *(f"clearclonestring{slot}" for slot in range(1, 6)),
+    "clonestrings",
+    "cancel",
+]
 
 
 def _is_owner(message: Message) -> bool:
@@ -32,8 +38,10 @@ def register_clone_assistant_handlers(app):
                 WAITING[int(message.from_user.id)] = assistant_slot
                 return await message.reply_text(
                     f"🔐 Send the Pyrogram user session for clone assistant {assistant_slot}. "
-                    "It will be validated, stored encrypted, and the session message deleted."
+                    "It will be validated, stored encrypted, and the session message deleted.\n"
+                    "Use /cancel to cancel."
                 )
+            WAITING.pop(int(message.from_user.id), None)
             await _validate_and_save(message, assistant_slot, session)
 
         app.on_message(filters.command(f"clonestring{slot}") & filters.private)(add_session)
@@ -41,6 +49,7 @@ def register_clone_assistant_handlers(app):
         async def clear_session(client, message: Message, assistant_slot=slot):
             if not message.from_user or not _is_owner(message):
                 return await message.reply_text("❌ Owner only.")
+            WAITING.pop(int(message.from_user.id), None)
             await delete_clone_assistant(assistant_slot)
             await message.reply_text(
                 f"✅ Clone assistant {assistant_slot} session removed. "
@@ -59,6 +68,15 @@ def register_clone_assistant_handlers(app):
             lines.append(f"{slot}. {'✅ Configured' if saved else '❌ Not configured'}")
         await message.reply_text("\n".join(lines))
 
+    @app.on_message(filters.command("cancel") & filters.private)
+    async def cancel_assistant_session(_, message: Message):
+        if not message.from_user:
+            return
+        uid = int(message.from_user.id)
+        if uid in WAITING:
+            WAITING.pop(uid, None)
+            await message.reply_text("❎ Clone assistant session input cancelled.")
+
     waiting_for_assistant_session = filters.create(
         lambda _, __, message: bool(
             message.from_user and message.from_user.id in WAITING
@@ -66,18 +84,23 @@ def register_clone_assistant_handlers(app):
     )
 
     @app.on_message(
-        filters.private & filters.text & waiting_for_assistant_session,
+        filters.private
+        & filters.text
+        & waiting_for_assistant_session
+        & ~filters.command(SESSION_COMMANDS),
         group=1,
     )
     async def receive_session(_, message: Message):
         if not message.from_user:
             return
         uid = int(message.from_user.id)
-        slot = WAITING.pop(uid, None)
+        slot = WAITING.get(uid)
         if not slot:
             return
         if not _is_owner(message):
+            WAITING.pop(uid, None)
             return await message.reply_text("❌ Owner only.")
+        WAITING.pop(uid, None)
         await _validate_and_save(message, slot, (message.text or "").strip())
 
 
@@ -106,7 +129,6 @@ async def _validate_and_save(message, slot, session):
             pass
 
         clone_data = await get_clone_by_assistant_slot(slot)
-        clone_status = ""
         if clone_data:
             token = clone_data.get("bot_token")
             if token in clone_manager.clients_by_token:
@@ -115,7 +137,7 @@ async def _validate_and_save(message, slot, session):
             clone_status = (
                 "\n🤖 Assigned clone started with this assistant."
                 if started
-                else "\n⚠️ Session saved, but the assigned clone could not start. Check logs."
+                else "\n⚠️ Session saved, but the assigned clone could not start. Check hosting logs."
             )
         else:
             clone_status = "\nNo clone is assigned to this slot yet."
@@ -125,14 +147,14 @@ async def _validate_and_save(message, slot, session):
             f"Account ID: {me.id}.{clone_status}"
         )
     except Exception as exc:
-        LOGGER.warning("Clone assistant %s session validation failed: %s", slot, type(exc).__name__)
+        LOGGER.exception("Clone assistant %s session validation failed.", slot)
         try:
             await message.delete()
         except Exception:
             pass
         await status.edit_text(
-            f"❌ Could not validate assistant {slot} session. "
-            "Check that it is a valid Pyrogram user session."
+            f"❌ Could not validate assistant {slot} session "
+            f"({type(exc).__name__}). Check that it is a valid Pyrogram user session."
         )
     finally:
         if worker is not None:
@@ -140,4 +162,4 @@ async def _validate_and_save(message, slot, session):
                 if worker.is_connected:
                     await worker.stop()
             except Exception:
-                pass
+                LOGGER.exception("Clone assistant validation client cleanup failed.")
