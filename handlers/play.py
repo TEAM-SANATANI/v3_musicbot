@@ -2,6 +2,9 @@
 import html
 import logging
 import re
+import os
+import tempfile
+from pathlib import Path
 from contextlib import suppress
 
 from pyrogram import filters
@@ -430,8 +433,71 @@ def register_play_handlers(app, stream, assistant=None):
                 ).strip()
 
         query = query.strip()
+        replied_media = message.reply_to_message if not query else None
+        local_media_path = None
 
-        if not query:
+        if replied_media:
+            media = (
+                replied_media.audio
+                or replied_media.voice
+                or (
+                    replied_media.document
+                    if (replied_media.document.mime_type or "").lower().startswith("audio/")
+                    else None
+                )
+            )
+            if not media:
+                await message.reply_text(
+                    stylize("Reply to an audio file or voice note with /play.")
+                )
+                return
+            if not assistant:
+                await message.reply_text(stylize("Assistant account is not available to download media."))
+                return
+            suffix = Path(getattr(media, "file_name", "") or "").suffix
+            if not suffix:
+                mime = (getattr(media, "mime_type", "") or "").lower()
+                suffix = ".ogg" if "ogg" in mime or "opus" in mime else ".mp3"
+            folder = tempfile.mkdtemp(prefix="v3_reply_play_")
+            local_media_path = os.path.join(folder, "telegram_audio" + suffix)
+            status = await client.send_message(chat_id, stylize("Downloading replied audio..."))
+            try:
+                downloaded = await assistant.download_media(
+                    replied_media,
+                    file_name=local_media_path,
+                )
+                if not downloaded or not os.path.isfile(downloaded) or os.path.getsize(downloaded) == 0:
+                    raise RuntimeError("Telegram audio download failed.")
+                title = (
+                    getattr(media, "title", None)
+                    or Path(getattr(media, "file_name", "") or "Telegram Audio").stem
+                    or "Telegram Audio"
+                )
+                track = {
+                    "title": title,
+                    "url": downloaded,
+                    "webpage_url": "",
+                    "duration": getattr(media, "duration", 0) or 0,
+                    "duration_text": str(getattr(media, "duration", 0) or "Unknown"),
+                    "channel": "Telegram",
+                    "media_type": "audio",
+                    "is_live": False,
+                    "local_file": True,
+                    "local_dir": folder,
+                }
+            except Exception as error:
+                LOGGER.exception("Could not download replied Telegram audio")
+                import shutil
+                shutil.rmtree(folder, ignore_errors=True)
+                await status.edit_text(
+                    f"{stylize('Audio download failed:')} <code>{html.escape(str(error)[:300])}</code>",
+                    parse_mode=ParseMode.HTML,
+                )
+                return
+        else:
+            track = None
+
+        if not query and not replied_media:
             usage = (
                 f"{stylize('Usage:')}\n"
                 "<code>/play song name</code> — "
@@ -455,7 +521,8 @@ def register_play_handlers(app, stream, assistant=None):
             )
 
         try:
-            track = await resolve_track(query, media_type)
+            if track is None:
+                track = await resolve_track(query, media_type)
 
             if not track:
                 error_text = stylize("No playable track found.")
@@ -488,6 +555,9 @@ def register_play_handlers(app, stream, assistant=None):
                     return
 
             track = add_requester(track, message.from_user)
+            if track.get("local_file"):
+                track["requested_by_id"] = message.from_user.id
+                track["requested_by_name"] = message.from_user.first_name or "Group member"
             track["_owner_url"] = await get_owner_url()
             track = await generate_track_thumbnail(track, client, assistant)
 
