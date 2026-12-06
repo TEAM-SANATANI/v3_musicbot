@@ -63,43 +63,36 @@ def stream_buttons(
     owner_url=None,
     more_open=False,
     is_live=False,
+    autoplay_enabled=True,
+    bot_username=None,
 ):
     loop_label = "ON" if str(loop_mode).lower() not in ("off", "none", "false", "0") else "OFF"
     shuffle_label = "ON" if shuffle else "OFF"
     progress_text = progress_button_text(elapsed, duration)
 
     rows = [
+        [InlineKeyboardButton(progress_text, callback_data=f"ctrl_progress|{chat_id}")],
         [
-            InlineKeyboardButton(
-                progress_text,
-                callback_data=f"ctrl_progress|{chat_id}",
-            ),
+            InlineKeyboardButton("▷", callback_data=f"ctrl_resume|{chat_id}"),
+            InlineKeyboardButton("Ⅱ", callback_data=f"ctrl_pause|{chat_id}"),
+            InlineKeyboardButton("↻", callback_data=f"ctrl_loop|{chat_id}"),
+            InlineKeyboardButton("⏭", callback_data=f"ctrl_skip|{chat_id}"),
+            InlineKeyboardButton("⏹", callback_data=f"ctrl_stop|{chat_id}"),
         ],
         [
             InlineKeyboardButton(
-                stylize("▷ RESUME"),
-                callback_data=f"ctrl_resume|{chat_id}",
-            ),
-            InlineKeyboardButton(
-                stylize("Ⅱ PAUSE"),
-                callback_data=f"ctrl_pause|{chat_id}",
-            ),
-            InlineKeyboardButton(
-                stylize("↻ REPLAY"),
-                callback_data=f"ctrl_replay|{chat_id}",
-            ),
-        ],
-        [
-            InlineKeyboardButton(
-                stylize("⏭ SKIP"),
-                callback_data=f"ctrl_skip|{chat_id}",
-            ),
-            InlineKeyboardButton(
-                stylize("⏹ STOP"),
-                callback_data=f"ctrl_stop|{chat_id}",
+                stylize(f"📼 AUTOPLAY : {'ON' if autoplay_enabled else 'OFF'}"),
+                callback_data=f"ctrl_autoplay|{chat_id}",
             ),
         ],
     ]
+    if bot_username:
+        rows.append([
+            InlineKeyboardButton(
+                stylize("➕ ADD ME"),
+                url=f"https://t.me/{bot_username}?startgroup=true",
+            )
+        ])
 
     if is_live:
         rows.append([InlineKeyboardButton(stylize("🔴 LIVE NOW"), callback_data=f"live_now|{chat_id}")])
@@ -298,6 +291,56 @@ HELP_COMMANDS = {
     "v3music": ("🎶 V3 Music Profile", "General", "/v3music", "Alias of /v3.", "Anyone.", "/v3music"),
 }
 
+
+
+HELP_CATEGORIES = {
+    "admins": ("👮 ADMINS", ["pause", "resume", "skip", "stop", "settings", "clearqueue"]),
+    "auth": ("🔐 AUTH", ["authadd", "authremove", "authlist"]),
+    "blacklist": ("🚫 BLACKLIST", ["antigali", "galiadd", "galidel", "galiwords", "warns", "resetwarn", "resetwarns", "rules"]),
+    "language": ("🌐 LANGUAGE", ["tr"]),
+    "ping": ("🏓 PING", ["ping", "alive"]),
+    "play": ("🎵 PLAY", ["play", "vplay", "joinuserbot", "livemode"]),
+    "queue": ("📜 QUEUE", ["queue", "now", "loop", "shuffle", "remove", "clearqueue", "autoplay"]),
+    "stats": ("📊 STATS", ["status", "stats", "speedtest", "spt", "active", "activevc"]),
+    "sudoers": ("👑 SUDOERS", ["genstring", "clone", "clones", "removeclone", "vcadd", "vcraid", "vraid", "raidpause", "raidresume", "raidend", "eval", "test"]),
+}
+
+
+def help_home_keyboard():
+    entries = list(HELP_CATEGORIES.items())
+    rows = []
+    for index in range(0, len(entries), 3):
+        rows.append([
+            InlineKeyboardButton(
+                stylize(HELP_CATEGORIES[key][0]),
+                callback_data=f"help_cat_{key}",
+            )
+            for key, _ in entries[index:index + 3]
+        ])
+    rows.append([InlineKeyboardButton("🔙 BACK", callback_data="start_home")])
+    return InlineKeyboardMarkup(rows)
+
+
+def help_category_keyboard(category):
+    item = HELP_CATEGORIES.get(category)
+    if not item:
+        return help_home_keyboard()
+    keys = [key for key in item[1] if key in HELP_COMMANDS]
+    rows = []
+    for index in range(0, len(keys), 2):
+        rows.append([
+            InlineKeyboardButton(
+                stylize(HELP_COMMANDS[key][0]),
+                callback_data=f"help_item_{key}",
+            )
+            for key in keys[index:index + 2]
+        ])
+    rows.append([InlineKeyboardButton("🔙 BACK TO CATEGORIES", callback_data="help_cmd")])
+    rows.append([
+        InlineKeyboardButton("🏠 HOME", callback_data="start_home"),
+        InlineKeyboardButton("✖ CLOSE", callback_data="ctrl_close"),
+    ])
+    return InlineKeyboardMarkup(rows)
 
 def command_help_text(command):
     item = HELP_COMMANDS.get(command)
