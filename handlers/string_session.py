@@ -220,9 +220,16 @@ def register_string_session_handlers(app):
             "❎ Session generation cancelled."
         )
 
+    waiting_for_string_input = filters.create(
+        lambda _, __, message: bool(
+            message.from_user and message.from_user.id in FLOW
+        )
+    )
+
     @app.on_message(
         filters.private
         & filters.text
+        & waiting_for_string_input
         & ~filters.command(["genstring", "cancel"])
     )
     async def input_step(client, message):
