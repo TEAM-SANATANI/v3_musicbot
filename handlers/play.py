@@ -435,6 +435,7 @@ def register_play_handlers(app, stream, assistant=None):
         query = query.strip()
         replied_media = message.reply_to_message if not query else None
         local_media_path = None
+        status = None
 
         if replied_media:
             media = (
@@ -512,9 +513,7 @@ def register_play_handlers(app, stream, assistant=None):
             )
             return
 
-        status = None
-
-        if not clean_mode:
+        if not status and not clean_mode:
             status = await client.send_message(
                 chat_id,
                 stylize("Searching for your requested track..."),
