@@ -15,6 +15,7 @@ from config import (
 from database.mongodb import ping_db, close_db
 from database.redis_db import connect_redis, close_redis
 from handlers import register_handlers
+from handlers.clone_assistants import register_clone_assistant_handlers
 from stream import setup_stream
 from clone_manager import clone_manager
 from auto_broadcast import auto_broadcast_loop
@@ -124,6 +125,7 @@ async def main():
             music_stream,
             assistant,
         )
+        register_clone_assistant_handlers(bot)
         LOGGER.info("Main bot handlers registered.")
 
         broadcast_task = asyncio.create_task(
