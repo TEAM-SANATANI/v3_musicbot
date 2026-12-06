@@ -125,8 +125,9 @@ def register_loveraid_handlers(app):
     @app.on_message(
         (filters.group | filters.private)
         & filters.incoming
+        & filters.text
         & ~filters.bot
-        & ~filters.command(["loveraid", "dlove"])
+        & ~filters.regex(r"^[/.!?-]")
     )
     async def loveraid_replies(client, message):
         user = message.from_user
