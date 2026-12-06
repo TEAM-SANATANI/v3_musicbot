@@ -21,7 +21,7 @@ from config import (
 )
 
 from database.mongodb import add_user, add_chat
-from buttons import (command_help_keyboard, command_help_text, help_home_keyboard, help_category_keyboard, HELP_CATEGORIES)
+from buttons import (command_help_keyboard, command_help_text, help_home_keyboard, help_category_keyboard, HELP_CATEGORIES, styled_button)
 
 
 LOGGER = logging.getLogger(__name__)
@@ -131,22 +131,22 @@ HELP_PAGES = {
 def get_start_keyboard(bot_username):
     rows = []
     if bot_username:
-        rows.append([InlineKeyboardButton("➕ 𝐀ᴅᴅ 𝐌ᴇ 𝐁ᴀʙʏ", url=f"https://t.me/{bot_username}?startgroup=true")])
-    rows.append([InlineKeyboardButton("🆘 𝐇ᴇʟᴘ", callback_data="help_cmd")])
+        rows.append([styled_button("➕ 𝐀ᴅᴅ 𝐌ᴇ 𝐁ᴀʙʏ", style="success", url=f"https://t.me/{bot_username}?startgroup=true")])
+    rows.append([styled_button("🆘 𝐇ᴇʟᴘ", callback_data="help_cmd")])
     links = []
     support = _safe_url(SUPPORT_CHAT)
     channel = _safe_url(SUPPORT_CHANNEL)
     if support:
-        links.append(InlineKeyboardButton("💬 𝐒ᴜᴘᴘᴏʀᴛ", url=support))
+        links.append(styled_button("💬 𝐒ᴜᴘᴘᴏʀᴛ", url=support))
     if channel:
-        links.append(InlineKeyboardButton("📢 𝐂ʜᴀɴɴᴇʟ", url=channel))
+        links.append(styled_button("📢 𝐂ʜᴀɴɴᴇʟ", url=channel))
     if links:
         rows.append(links)
-    rows.append([InlineKeyboardButton("👑 𝐎ᴡɴᴇʀ 𝐈ɴғᴏ", callback_data="owner_info")])
+    rows.append([styled_button("👑 𝐎ᴡɴᴇʀ 𝐈ɴғᴏ", callback_data="owner_info")])
     rows.append([
-        InlineKeyboardButton("👑 𝐎ᴡɴᴇʀ", url="https://t.me/govind_official_mp13"),
-        InlineKeyboardButton("🧬 𝐂ʟᴏɴᴇ", url="https://t.me/Adishax_music_bot"),
-        InlineKeyboardButton("📦 𝐒ᴏᴜʀᴄᴇ", callback_data="source_menu"),
+        styled_button("👑 𝐎ᴡɴᴇʀ", url="https://t.me/govind_official_mp13"),
+        styled_button("🧬 𝐂ʟᴏɴᴇ", url="https://t.me/Adishax_music_bot"),
+        styled_button("📦 𝐒ᴏᴜʀᴄᴇ", callback_data="source_menu"),
     ])
     return InlineKeyboardMarkup(rows)
 
@@ -154,43 +154,43 @@ def get_start_keyboard(bot_username):
 def get_owner_info_keyboard():
     return InlineKeyboardMarkup([
         [
-            InlineKeyboardButton(
+            styled_button(
                 "🌐 𝐎ғғɪᴄɪᴀʟ 𝐖ᴇʙsɪᴛᴇ",
                 url="https://govind-bots.github.io/About-webside/",
             )
         ],
         [
-            InlineKeyboardButton(
+            styled_button(
                 "📸 𝐈ɴsᴛᴀɢʀᴀᴍ 𝟷",
                 url="https://www.instagram.com/govind_official_mp13/",
             ),
-            InlineKeyboardButton(
+            styled_button(
                 "📸 𝐈ɴsᴛᴀɢʀᴀᴍ 𝟸",
                 url="https://www.instagram.com/govind_official_mp/",
             ),
         ],
         [
-            InlineKeyboardButton(
+            styled_button(
                 "🛍 𝐎ɴʟɪɴᴇ 𝐒ʜᴏᴘ",
                 url="https://online-shop-p23x.onrender.com/",
             ),
-            InlineKeyboardButton(
+            styled_button(
                 "🎬 𝐆ᴏᴠɪɴᴅ𝐑ᴇᴇʟs",
                 url="https://govindreels.onrender.com/",
             ),
         ],
-        [InlineKeyboardButton("🔙 𝐁ᴀᴄᴋ", callback_data="start_home")],
+        [styled_button("🔙 𝐁ᴀᴄᴋ", callback_data="start_home")],
     ])
 
 
 def get_source_keyboard():
     return InlineKeyboardMarkup([
         [
-            InlineKeyboardButton(
+            styled_button(
                 "👑 𝐎ᴡɴᴇʀ",
                 url="https://t.me/govind_official_mp13",
             ),
-            InlineKeyboardButton("🔙 𝐁ᴀᴄᴋ", callback_data="start_home"),
+            styled_button("🔙 𝐁ᴀᴄᴋ", callback_data="start_home"),
         ]
     ])
 
@@ -408,10 +408,10 @@ def register_start_handlers(app):
         await query.answer()
         help_text = command_help_text(command)
         keyboard = InlineKeyboardMarkup([
-            [InlineKeyboardButton("🔙 Back to Commands", callback_data="help_cmd")],
+            [styled_button("🔙 Back to Commands", callback_data="help_cmd")],
             [
-                InlineKeyboardButton("🏠 Home", callback_data="start_home"),
-                InlineKeyboardButton("✖ Close", callback_data="ctrl_close"),
+                styled_button("🏠 Home", callback_data="start_home"),
+                styled_button("✖ Close", callback_data="ctrl_close"),
             ],
         ])
         await _edit_menu(query, help_text, keyboard)
