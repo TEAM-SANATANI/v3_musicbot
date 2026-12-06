@@ -5,16 +5,10 @@ import html
 
 UPPER = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 LOWER = "abcdefghijklmnopqrstuvwxyz"
-DIGITS = "0123456789"
 
-STYLED_UPPER = "𝑨𝑩𝑪𝑫𝑬𝑭𝑮𝑯𝑰𝑱𝑲𝑳𝑴𝑵𝑶𝑷𝑸𝑹𝑺𝑻𝑼𝑽𝑾𝑿𝒀𝒁"
-STYLED_LOWER = "𝒂𝒃𝒄𝒅𝒆𝒇𝒈𝒉𝒊𝒋𝒌𝒍𝒎𝒏𝒐𝒑𝒒𝒓𝒔𝒕𝒖𝒗𝒘𝒙𝒚𝒛"
-STYLED_DIGITS = "𝟎𝟏𝟐𝟑𝟒𝟓𝟔𝟕𝟖𝟗"
-
-FONT_MAP = str.maketrans(
-    UPPER + LOWER + DIGITS,
-    STYLED_UPPER + STYLED_LOWER + STYLED_DIGITS,
-)
+# Unicode small-cap alphabet used consistently across bot-generated UI text.
+SMALL_CAPS = "ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘǫʀꜱᴛᴜᴠᴡˣʏᴢ"
+FONT_MAP = str.maketrans(UPPER + LOWER, SMALL_CAPS + SMALL_CAPS)
 
 
 def stylize(text):
