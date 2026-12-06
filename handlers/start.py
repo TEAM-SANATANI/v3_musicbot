@@ -398,7 +398,7 @@ def register_start_handlers(app):
         await query.answer()
         await _edit_menu(
             query,
-            "📚 <b>ALL MODULES & COMMANDS</b>\\n\\nSelect any command to view its full help, usage and permissions.",
+            "📚 <b>ALL MODULES & COMMANDS</b>\n\nSelect any command to view its full help, usage and permissions.",
             command_help_keyboard(page),
         )
 
