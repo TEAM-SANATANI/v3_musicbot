@@ -8,7 +8,7 @@ from database.clone_db import (
     MAX_CLONES,
     set_clone_assistant_slot,
 )
-from database.clone_assistant_db import get_clone_assistant, get_clone_assistant_slots
+from database.clone_assistant_db import get_clone_assistant
 from stream import setup_stream
 
 LOGGER = logging.getLogger(__name__)
