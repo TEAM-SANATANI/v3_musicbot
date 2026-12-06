@@ -444,7 +444,11 @@ def register_play_handlers(app, stream, assistant=None):
                 or (
                     replied_media.document
                     if replied_media.document
-                    and (replied_media.document.mime_type or "").lower().startswith("audio/")
+                    and (
+                        (replied_media.document.mime_type or "").lower().startswith("audio/")
+                        or Path(replied_media.document.file_name or "").suffix.lower()
+                        in {".mp3", ".m4a", ".aac", ".ogg", ".opus", ".wav", ".flac", ".amr", ".wma"}
+                    )
                     else None
                 )
             )
