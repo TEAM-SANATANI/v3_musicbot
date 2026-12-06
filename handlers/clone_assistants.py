@@ -59,15 +59,14 @@ def register_clone_assistant_handlers(app):
             lines.append(f"{slot}. {'✅ Configured' if saved else '❌ Not configured'}")
         await message.reply_text("\n".join(lines))
 
+    waiting_for_assistant_session = filters.create(
+        lambda _, __, message: bool(
+            message.from_user and message.from_user.id in WAITING
+        )
+    )
+
     @app.on_message(
-        filters.private
-        & filters.text
-        & ~filters.command([
-            "clonestring1", "clonestring2", "clonestring3",
-            "clonestring4", "clonestring5", "clonestrings",
-            "clearclonestring1", "clearclonestring2", "clearclonestring3",
-            "clearclonestring4", "clearclonestring5",
-        ]),
+        filters.private & filters.text & waiting_for_assistant_session,
         group=1,
     )
     async def receive_session(_, message: Message):
