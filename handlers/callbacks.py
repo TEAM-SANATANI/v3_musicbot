@@ -170,8 +170,10 @@ async def update_player_message(client, player_message, track, chat_id, stream):
 
     track["_owner_url"] = await get_owner_url()
 
+    settings = await get_chat_settings(chat_id) or {}
+    thumbnail_enabled = settings.get("thumbnail_enabled", True)
     caption = now_playing_caption(track)
-    thumbnail = track.get("thumbnail")
+    thumbnail = track.get("thumbnail") if thumbnail_enabled else None
 
     try:
         duration = float(track.get("duration", 0) or 0)
@@ -191,6 +193,7 @@ async def update_player_message(client, player_message, track, chat_id, stream):
         is_live=track.get("is_live", False),
         autoplay_enabled=await music_queue.is_autoplay(chat_id),
         bot_username=(await client.get_me()).username,
+        thumbnail_enabled=thumbnail_enabled,
     )
 
     if player_message:
