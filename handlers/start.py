@@ -21,6 +21,7 @@ from config import (
 )
 
 from database.mongodb import add_user, add_chat
+from database.clone_db import get_clone_by_bot_id
 from buttons import (command_help_keyboard, command_help_text, help_home_keyboard, help_category_keyboard, HELP_CATEGORIES, styled_button)
 
 
@@ -128,11 +129,38 @@ HELP_PAGES = {
 }
 
 
-def get_start_keyboard(bot_username):
+def get_start_keyboard(bot_username, clone_profile=None):
     rows = []
     if bot_username:
         rows.append([styled_button("➕ 𝐀ᴅᴅ 𝐌ᴇ 𝐁ᴀʙʏ", style="success", url=f"https://t.me/{bot_username}?startgroup=true")])
     rows.append([styled_button("🆘 𝐇ᴇʟᴘ", callback_data="help_cmd")])
+
+    # Registered clones use their own saved public profile links. The original
+    # bot keeps the existing global support and owner buttons unchanged.
+    if clone_profile:
+        profile_links = []
+        owner_username = (clone_profile.get("owner_username") or "").strip().lstrip("@")
+        owner_user_id = clone_profile.get("owner_user_id")
+        if owner_username:
+            profile_links.append(styled_button("👑 𝐎ᴡɴᴇʀ", url=f"https://t.me/{owner_username}"))
+        elif owner_user_id:
+            profile_links.append(styled_button("👑 𝐎ᴡɴᴇʀ", url=f"tg://user?id={int(owner_user_id)}"))
+
+        support = _safe_url(clone_profile.get("support_group"))
+        channel = _safe_url(clone_profile.get("support_channel"))
+        if support:
+            profile_links.append(styled_button("👥 𝐒ᴜᴘᴘᴏʀᴛ 𝐆ʀᴏᴜᴘ", url=support))
+        if channel:
+            profile_links.append(styled_button("📢 𝐒ᴜᴘᴘᴏʀᴛ 𝐂ʜᴀɴɴᴇʟ", url=channel))
+        if profile_links:
+            rows.append(profile_links)
+        bottom_row = []
+        if bot_username:
+            bottom_row.append(styled_button("🧬 𝐂ʟᴏɴᴇ", url=f"https://t.me/{bot_username}"))
+        bottom_row.append(styled_button("📦 𝐒ᴏᴜʀᴄᴇ", callback_data="source_menu"))
+        rows.append(bottom_row)
+        return InlineKeyboardMarkup(rows)
+
     links = []
     support = _safe_url(SUPPORT_CHAT)
     channel = _safe_url(SUPPORT_CHANNEL)
@@ -155,6 +183,11 @@ def get_start_keyboard(bot_username):
     )
     rows.append(bottom_row)
     return InlineKeyboardMarkup(rows)
+
+
+async def _get_start_keyboard(client, bot_id, bot_username):
+    clone_profile = await get_clone_by_bot_id(bot_id)
+    return get_start_keyboard(bot_username, clone_profile=clone_profile)
 
 
 def get_owner_info_keyboard():
@@ -248,7 +281,7 @@ async def send_start(client, message):
     await asyncio.sleep(0.5)
     await anim_msg.delete()
 
-    keyboard = get_start_keyboard(me.username or "")
+    keyboard = await _get_start_keyboard(client, me.id, me.username or "")
 
     if START_IMAGE:
         try:
@@ -314,7 +347,7 @@ def register_start_handlers(app):
                 f"✨ 𝐖ᴇʟᴄᴏᴍᴇ 𝐓ᴏ <b>{html.escape(message.chat.title or 'Group')}</b>!\n\n"
                 "🎧 𝐔sᴇ /play 𝐓ᴏ 𝐒ᴛᴀʀᴛ 𝐌ᴜsɪᴄ."
             )
-            keyboard = get_start_keyboard(me.username or "")
+            keyboard = await _get_start_keyboard(client, me.id, me.username or "")
             if START_IMAGE:
                 try:
                     await message.reply_photo(
@@ -456,7 +489,7 @@ def register_start_handlers(app):
         except Exception:
             pass
 
-        keyboard = get_start_keyboard(me.username or "")
+        keyboard = await _get_start_keyboard(client, me.id, me.username or "")
         if START_IMAGE:
             try:
                 await client.send_photo(
