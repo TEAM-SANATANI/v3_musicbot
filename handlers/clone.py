@@ -245,9 +245,9 @@ def register_clone_profile_handlers(app):
 
     def profile_keyboard():
         return InlineKeyboardMarkup([
-            [InlineKeyboardButton('🟢 Set Owner', callback_data='cloneprof:owner')],
-            [InlineKeyboardButton('🔵 Set Support Group', callback_data='cloneprof:group')],
-            [InlineKeyboardButton('🟣 Set Support Channel', callback_data='cloneprof:channel')],
+            [InlineKeyboardButton(stylize('🟢 Set Owner'), callback_data='cloneprof:owner')],
+            [InlineKeyboardButton(stylize('🔵 Set Support Group'), callback_data='cloneprof:group')],
+            [InlineKeyboardButton(stylize('🟣 Set Support Channel'), callback_data='cloneprof:channel')],
         ])
 
     async def show_profile(client, message, clone):
