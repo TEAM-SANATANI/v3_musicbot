@@ -3,7 +3,7 @@ import time
 from pyrogram import filters
 from pyrogram.enums import ChatMemberStatus, ParseMode
 
-from config import SUDO_USERS
+from sudo_manager import is_sudo_user
 
 
 _LAST_RELOAD = {}
@@ -16,7 +16,7 @@ def register_reload_handlers(app):
         if not user:
             return
 
-        if user.id not in SUDO_USERS:
+        if not await is_sudo_user(user.id):
             try:
                 member = await client.get_chat_member(message.chat.id, user.id)
                 if member.status not in (
