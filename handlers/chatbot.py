@@ -110,6 +110,7 @@ def register_chatbot_handlers(app):
     @app.on_message(
         (filters.text | filters.sticker)
         & filters.group
+        & filters.incoming
         & ~filters.bot
         & ~filters.command(
             ["chatbot"],
@@ -230,6 +231,7 @@ def register_chatbot_handlers(app):
     @app.on_message(
         (filters.text | filters.sticker)
         & filters.private
+        & filters.incoming
         & ~filters.bot
         & ~filters.command(
             PRIVATE_EXCLUDED_COMMANDS,
