@@ -7,6 +7,7 @@ from database.clone_db import (
     get_all_clones,
     MAX_CLONES,
     set_clone_assistant_slot,
+    set_clone_bot_id,
 )
 from database.clone_assistant_db import get_clone_assistant
 from stream import setup_stream
@@ -111,6 +112,7 @@ class CloneManager:
 
             await client.start()
             me = await client.get_me()
+            await set_clone_bot_id(token, me.id)
             stream.bot_username = me.username
 
             self.clients.append(client)
