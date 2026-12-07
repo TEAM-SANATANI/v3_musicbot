@@ -18,6 +18,7 @@ async def save_clone(
     owner_id: int,
     bot_token: str,
     bot_username: str = None,
+    bot_id: int = None,
 ):
     owner_id = int(owner_id)
     bot_token = bot_token.strip()
@@ -48,6 +49,7 @@ async def save_clone(
                         "is_active": True,
                         "owner_id": owner_id,
                         "bot_username": bot_username,
+                        "bot_id": int(bot_id) if bot_id else existing.get("bot_id"),
                         "assistant_slot": existing.get("assistant_slot") if existing.get("assistant_slot") in available_slots else available_slots[0],
                     }
                 },
@@ -72,6 +74,7 @@ async def save_clone(
                 "owner_id": owner_id,
                 "bot_token": bot_token,
                 "bot_username": bot_username,
+                "bot_id": int(bot_id) if bot_id else None,
                 "assistant_slot": available_slots[0],
                 "is_active": True,
             }
@@ -152,3 +155,22 @@ async def get_clone_by_assistant_slot(slot: int):
     return await clone_col.find_one(
         {"assistant_slot": int(slot), "is_active": True}
     )
+
+
+
+async def get_clone_by_bot_id(bot_id: int):
+    return await clone_col.find_one(
+        {"bot_id": int(bot_id), "is_active": True}
+    )
+
+
+async def update_clone_settings(bot_id: int, values: dict):
+    allowed = {"owner_user_id", "owner_username", "support_group", "support_channel"}
+    update = {key: value for key, value in values.items() if key in allowed}
+    if not update:
+        return False
+    result = await clone_col.update_one(
+        {"bot_id": int(bot_id), "is_active": True},
+        {"$set": update},
+    )
+    return result.matched_count > 0
