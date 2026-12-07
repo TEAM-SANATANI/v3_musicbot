@@ -148,10 +148,19 @@ def register_welcome_handlers(app):
 
             try:
                 if user.photo:
-                    user_photo = await client.download_media(
-                        user.photo.big_file_id,
-                        file_name=f"temp_{user.id}.jpg",
+                    photo_fd, user_photo = tempfile.mkstemp(
+                        prefix=f"welcome_user_{user.id}_",
+                        suffix=".jpg",
                     )
+                    os.close(photo_fd)
+                    downloaded_photo = await client.download_media(
+                        user.photo.big_file_id,
+                        file_name=user_photo,
+                    )
+                    if downloaded_photo and os.path.isfile(downloaded_photo):
+                        user_photo = downloaded_photo
+                    else:
+                        user_photo = None
 
                 welcome_path = create_welcome_image(user_photo, user, chat)
 
@@ -164,7 +173,7 @@ def register_welcome_handlers(app):
                         if admin.status == ChatMemberStatus.OWNER:
                             owner_btn = InlineKeyboardButton(
                                 "👑 Group Owner",
-                                user_id=admin.user.id,
+                                url=f"tg://user?id={admin.user.id}",
                             )
                             break
                 except Exception as exc:
