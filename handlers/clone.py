@@ -287,9 +287,10 @@ def register_clone_profile_handlers(app):
             return await message.reply_text(stylize('Usage: /setbotowner @username OR /setbotowner USER_ID'))
         try:
             owner_id, username = await resolve_owner(client, parts[1])
-            if not owner_id:
-                raise ValueError('invalid owner')
-            await update_clone_settings((await client.get_me()).id, {'owner_user_id': owner_id, 'owner_username': username})
+            await update_clone_settings(
+                (await client.get_me()).id,
+                {'owner_user_id': owner_id, 'owner_username': username},
+            )
             await message.reply_text(stylize('Clone owner profile updated successfully.'))
         except Exception:
             await message.reply_text(stylize('Unable to resolve that owner. Use a valid @username or numeric user ID.'))
