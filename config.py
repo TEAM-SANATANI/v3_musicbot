@@ -34,6 +34,7 @@ HELP_IMAGE = os.getenv("HELP_IMAGE", START_IMAGE).strip()
 SUPPORT_CHAT = os.getenv("SUPPORT_CHAT", "https://t.me/GOVIND_BOTS").strip()
 SUPPORT_CHANNEL = os.getenv("SUPPORT_CHANNEL", "https://t.me/GOVIND_MP_USERBOT_SPPORT").strip()
 BOT_NAME = os.getenv("BOT_NAME", "V3 MUSIC").strip()
+MAIN_BOT_USERNAME = os.getenv("MAIN_BOT_USERNAME", "Adishax_music_bot").strip().lstrip("@")
 TRIGGER = os.getenv("TRIGGER", "babu").strip()
 
 
