@@ -8,6 +8,7 @@ from config import OWNER_ID, WELCOME_IMAGE, OWNER_WELCOME_IMAGE, START_IMAGE, SU
 from pyrogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 from database.clone_db import get_clone_by_bot_id
 from owner_manager import get_owner_url
+from player_ui import stylize
 
 LOGGER = logging.getLogger(__name__)
 
@@ -57,10 +58,10 @@ def get_welcome_text(user, chat):
     group = escape(chat.title or "this group")
 
     return (
-        "👑 <b>OWNER HAS ARRIVED!</b>\n\n"
+        f"👑 <b>{stylize('OWNER HAS ARRIVED!')}</b>\n\n"
         f"Welcome our Owner {mention}!\n"
         f"✨ The creator has joined <b>{group}</b>.\n\n"
-        "❤️ <b>Special Owner Welcome!</b>"
+        f"❤️ <b>{stylize('Special Owner Welcome!')}</b>"
     )
 
 
