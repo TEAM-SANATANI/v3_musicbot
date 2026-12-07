@@ -14,7 +14,7 @@ from .thumbnail import register_thumbnail_handlers
 from .translate import register_translate_handlers
 from .whisper import register_whisper_handlers
 from .student_protection import register_handlers as register_student_protection
-from .clone import register_clone_handlers
+from .clone import register_clone_handlers, register_clone_profile_handlers, register_clone_redirect_handler
 from .logo import register_logo_handlers
 from .anti_abuse import register_anti_abuse_handlers
 from .eval import register_eval
@@ -80,6 +80,9 @@ def register_handlers(app, stream, assistant, include_clone=True):
 
     if include_clone:
         register_clone_handlers(app)
+    else:
+        register_clone_profile_handlers(app)
+        register_clone_redirect_handler(app)
 
     register_logo_handlers(app)
     register_anti_abuse_handlers(app)
