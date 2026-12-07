@@ -9,15 +9,16 @@ def register_sudo_handlers(app):
     async def owner_only(message):
         return bool(message.from_user and int(message.from_user.id) == int(MAIN_OWNER_ID))
 
-    async def target_id(message, argument):
+    async def target_id(client, message, argument):
         if message.reply_to_message and message.reply_to_message.from_user:
             return int(message.reply_to_message.from_user.id)
         value = (argument or "").strip()
-        if value.startswith("@"):
-            return None
         try:
+            if value.startswith("@"):
+                user = await client.get_users(value)
+                return int(user.id)
             return int(value)
-        except (TypeError, ValueError):
+        except Exception:
             return None
 
     @app.on_message(filters.command("addsudo"))
@@ -25,7 +26,7 @@ def register_sudo_handlers(app):
         if not await owner_only(message):
             return await message.reply_text("❌ Only the main owner can add SUDO users.")
         parts = (message.text or "").split(maxsplit=1)
-        uid = await target_id(message, parts[1] if len(parts) > 1 else "")
+        uid = await target_id(client, message, parts[1] if len(parts) > 1 else "")
         if not uid:
             return await message.reply_text(
                 "Reply to a user's message with /addsudo, or use /addsudo USER_ID."
