@@ -4,7 +4,10 @@ from html import escape
 from pyrogram import filters
 from pyrogram.enums import ChatMemberStatus
 
-from config import OWNER_ID, WELCOME_IMAGE, OWNER_WELCOME_IMAGE, START_IMAGE
+from config import OWNER_ID, WELCOME_IMAGE, OWNER_WELCOME_IMAGE, START_IMAGE, SUPPORT_CHAT, SUPPORT_CHANNEL
+from pyrogram.types import InlineKeyboardButton, InlineKeyboardMarkup
+from database.clone_db import get_clone_by_bot_id
+from owner_manager import get_owner_url
 
 LOGGER = logging.getLogger(__name__)
 
@@ -71,12 +74,25 @@ def register_welcome_handlers(app):
                 return
 
             user = member.new_chat_member.user
-            if user.id != OWNER_ID:
-                return
-
             chat = member.chat
+            me = await client.get_me()
+            clone = await get_clone_by_bot_id(me.id)
+            expected_owner_id = int(clone.get('owner_id')) if clone and clone.get('owner_id') else int(OWNER_ID)
+            if user.id != expected_owner_id:
+                return
             text = get_welcome_text(user, chat)
             image_url = OWNER_WELCOME_IMAGE or WELCOME_IMAGE or START_IMAGE
+            if clone:
+                owner_username = (clone.get('owner_username') or '').strip().lstrip('@')
+                owner_id = clone.get('owner_user_id') or clone.get('owner_id')
+                owner_url = 'https://t.me/' + owner_username if owner_username else 'tg://user?id=' + str(int(owner_id))
+                support_url = clone.get('support_group') or SUPPORT_CHAT
+                channel_url = clone.get('support_channel') or SUPPORT_CHANNEL
+            else:
+                owner_url = await get_owner_url()
+                support_url = SUPPORT_CHAT
+                channel_url = SUPPORT_CHANNEL
+            keyboard = InlineKeyboardMarkup([[InlineKeyboardButton('👑 Owner', url=owner_url)], [InlineKeyboardButton('🛠 Support Group', url=support_url), InlineKeyboardButton('📢 Channel', url=channel_url)]])
 
             if image_url:
                 try:
@@ -84,6 +100,7 @@ def register_welcome_handlers(app):
                         chat_id=chat.id,
                         photo=image_url,
                         caption=text,
+                        reply_markup=keyboard,
                     )
                     LOGGER.info(
                         "Special owner welcome sent for user %s in chat %s",
@@ -97,7 +114,7 @@ def register_welcome_handlers(app):
                         image_error,
                     )
 
-            await client.send_message(chat_id=chat.id, text=text)
+            await client.send_message(chat_id=chat.id, text=text, reply_markup=keyboard)
             LOGGER.info(
                 "Special owner welcome sent for user %s in chat %s",
                 user.id,
