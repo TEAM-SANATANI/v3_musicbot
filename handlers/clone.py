@@ -4,7 +4,8 @@ from pyrogram import filters, Client
 from pyrogram.types import Message
 from pyrogram.errors import AccessTokenInvalid
 
-from config import API_ID, API_HASH, OWNER_ID, SUDO_USERS
+from config import API_ID, API_HASH, OWNER_ID
+from sudo_manager import is_sudo_user
 
 from database.clone_db import (
     save_clone,
@@ -23,22 +24,14 @@ LOGGER = logging.getLogger(__name__)
 clone_waiting = {}
 
 
-def get_allowed_users():
-    users = set()
-    if OWNER_ID:
-        users.add(int(OWNER_ID))
-    users.update(int(uid) for uid in SUDO_USERS)
-    return users
-
-
-def is_clone_admin(user_id: int):
-    return int(user_id) in get_allowed_users()
+async def is_clone_admin(user_id: int):
+    return await is_sudo_user(user_id)
 
 
 async def process_clone_token(message: Message, token: str):
     user_id = message.from_user.id
 
-    if not is_clone_admin(user_id):
+    if not await is_clone_admin(user_id):
         clone_waiting.pop(user_id, None)
         return
 
@@ -127,7 +120,7 @@ def register_clone_handlers(app):
         if not message.from_user:
             return
         user_id = message.from_user.id
-        if not is_clone_admin(user_id):
+        if not await is_clone_admin(user_id):
             return await message.reply_text("❌ You are not authorized.")
         if user_id in clone_waiting:
             return await message.reply_text(
@@ -164,12 +157,9 @@ def register_clone_handlers(app):
         if not message.from_user:
             return
         user_id = message.from_user.id
-        if not is_clone_admin(user_id):
+        if not await is_clone_admin(user_id):
             return await message.reply_text("❌ Owner/Sudo only.")
-        if OWNER_ID and user_id == int(OWNER_ID):
-            clones = await get_all_clones()
-        else:
-            clones = await get_clones_by_owner(user_id)
+        clones = await get_all_clones()
         if not clones:
             return await message.reply_text("No active clones found.")
         lines = [f"**Active Clones ({len(clones)}/{MAX_CLONES}):**\n"]
@@ -188,7 +178,7 @@ def register_clone_handlers(app):
         if len(parts) < 2:
             return await message.reply_text("Usage:\n/removeclone bot_username")
         query = parts[1].strip().lstrip("@")
-        clones = await (get_all_clones() if OWNER_ID and user_id == int(OWNER_ID) else get_clones_by_owner(user_id))
+        clones = await get_all_clones()
         target = next(
             (clone for clone in clones if (clone.get("bot_username") or "").lower() == query.lower()),
             None,
