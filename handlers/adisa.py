@@ -74,8 +74,12 @@ def register_adisa_handlers(app, sudoers=None):
         user_id = reply.from_user.id
         user_mention = reply.from_user.mention
 
+        target_is_admin = await is_admin(client, chat_id, user_id)
+
         for word in data:
             if word in BAN:
+                if target_is_admin:
+                    return await message.reply(random.choice(STRICT_TXT))
                 if user_id in sudoers:
                     return await message.reply(random.choice(STRICT_TXT))
                 try:
@@ -96,6 +100,8 @@ def register_adisa_handlers(app, sudoers=None):
 
         for word in data:
             if word in KICK:
+                if target_is_admin:
+                    return await message.reply(random.choice(STRICT_TXT))
                 if user_id in sudoers:
                     return await message.reply(random.choice(STRICT_TXT))
                 try:
@@ -108,6 +114,8 @@ def register_adisa_handlers(app, sudoers=None):
 
         for word in data:
             if word in MUTE:
+                if target_is_admin:
+                    return await message.reply(random.choice(STRICT_TXT))
                 if user_id in sudoers:
                     return await message.reply(random.choice(STRICT_TXT))
                 try:
