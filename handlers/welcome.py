@@ -208,9 +208,18 @@ def register_welcome_handlers(app):
             except Exception:
                 LOGGER.exception("Welcome message failed in %s", chat.id)
                 try:
+                    owner_btn = await get_group_owner_button(client, chat)
+                    links = await get_public_links(client)
+                    fallback_buttons = [
+                        [InlineKeyboardButton("👨‍💻 Bot Owner", url=links["owner"])],
+                        [InlineKeyboardButton("🛠 Support Group", url=links["support"]), InlineKeyboardButton("📢 Channel", url=links["channel"])],
+                    ]
+                    if owner_btn:
+                        fallback_buttons.insert(0, [owner_btn])
                     await client.send_message(
                         chat.id,
-                        f"**✨ Welcome** {user.mention} **to** **{chat.title}**!",
+                        f"✨ Welcome {user.mention} to {chat.title}!",
+                        reply_markup=InlineKeyboardMarkup(fallback_buttons),
                     )
                 except Exception:
                     LOGGER.exception("Fallback welcome message failed in %s", chat.id)
