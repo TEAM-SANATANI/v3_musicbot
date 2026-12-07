@@ -292,7 +292,9 @@ def register_clone_profile_handlers(app):
                 {'owner_user_id': owner_id, 'owner_username': username},
             )
             await message.reply_text(
-                stylize('OWNER SUCCESSFULLY SET') + '\\n\\n' +\n                'Owner: ' + (('@' + username) if username else str(owner_id))\n            )
+                stylize('OWNER SUCCESSFULLY SET') + '\n\n' +
+                'Owner: ' + (('@' + username) if username else str(owner_id))
+            )
         except Exception:
             await message.reply_text(stylize('Unable to resolve that owner. Use a valid @username or numeric user ID.'))
 
