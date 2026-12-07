@@ -81,7 +81,7 @@ class CloneManager:
             api_id=API_ID,
             api_hash=API_HASH,
             session_string=session_string,
-            no_updates=True,
+            no_updates=False,
             in_memory=True,
         )
         stream = None
@@ -95,6 +95,9 @@ class CloneManager:
 
         try:
             await assistant.start()
+            from handlers.chatbot import register_chatbot_handlers
+            register_chatbot_handlers(assistant)
+            LOGGER.info("VIP-style chatbot enabled on clone assistant slot %s.", slot)
             stream = setup_stream(assistant)
             await stream.start()
 
