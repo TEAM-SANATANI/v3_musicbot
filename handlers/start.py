@@ -143,11 +143,17 @@ def get_start_keyboard(bot_username):
     if links:
         rows.append(links)
     rows.append([styled_button("👑 𝐎ᴡɴᴇʀ 𝐈ɴғᴏ", callback_data="owner_info")])
-    rows.append([
+    bottom_row = [
         styled_button("👑 𝐎ᴡɴᴇʀ", url="https://t.me/govind_official_mp13"),
-        styled_button("🧬 𝐂ʟᴏɴᴇ", url="https://t.me/Adishax_music_bot"),
-        styled_button("📦 𝐒ᴏᴜʀᴄᴇ", callback_data="source_menu"),
-    ])
+    ]
+    if bot_username:
+        bottom_row.append(
+            styled_button("🧬 𝐂ʟᴏɴᴇ", url=f"https://t.me/{bot_username}")
+        )
+    bottom_row.append(
+        styled_button("📦 𝐒ᴏᴜʀᴄᴇ", callback_data="source_menu")
+    )
+    rows.append(bottom_row)
     return InlineKeyboardMarkup(rows)
 
 
