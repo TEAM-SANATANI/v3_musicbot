@@ -5,6 +5,7 @@ from .queue import register_queue_handlers
 from .settings import register_settings_handlers
 from .admin import register_admin_handlers
 from .welcome import register_welcome_handlers
+from .special_welcome import register_welcome_handlers as register_special_welcome_handlers
 from .chatbot import register_chatbot_handlers
 from .adisa import register_adisa_handlers
 from .autotag import register_autotag_handlers
@@ -59,6 +60,7 @@ def register_handlers(app, stream, assistant, include_clone=True):
 
     register_admin_handlers(app, stream)
     register_welcome_handlers(app)
+    register_special_welcome_handlers(app)
     register_chatbot_handlers(app)
     register_adisa_handlers(app)
     register_autotag_handlers(app)
