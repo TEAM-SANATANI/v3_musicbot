@@ -16,6 +16,7 @@ from database.mongodb import ping_db, close_db
 from database.redis_db import connect_redis, close_redis
 from handlers import register_handlers
 from handlers.clone_assistants import register_clone_assistant_handlers
+from handlers.chatbot import register_chatbot_handlers
 from stream import setup_stream
 from clone_manager import clone_manager
 from auto_broadcast import auto_broadcast_loop
@@ -58,7 +59,7 @@ def create_assistant():
         api_id=API_ID,
         api_hash=API_HASH,
         session_string=SESSION_STRING,
-        no_updates=True,
+        no_updates=False,
     )
 
 
@@ -114,6 +115,8 @@ async def main():
         await assistant.start()
         assistant_started = True
         LOGGER.info("Assistant account connected.")
+        register_chatbot_handlers(assistant)
+        LOGGER.info("VIP-style chatbot enabled on main assistant account.")
 
         music_stream = setup_stream(assistant)
         music_stream.bot_username = me.username
