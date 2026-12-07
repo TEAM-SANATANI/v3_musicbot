@@ -337,13 +337,13 @@ def register_clone_profile_handlers(app):
             disable_web_page_preview=True,
         )
 
-    waiting_for_clone_profile_value = filters.create(
-        lambda _, __, message: bool(
-            message.from_user
-            and (message.text or '').strip()
-            and (message.from_user.id)
-        )
-    )
+    async def check_waiting_clone_profile_value(_, client, message):
+        if not message.from_user or not (message.text or '').strip():
+            return False
+        me = await client.get_me()
+        return (int(me.id), int(message.from_user.id)) in clone_profile_waiting
+
+    waiting_for_clone_profile_value = filters.create(check_waiting_clone_profile_value)
 
     @app.on_message(
         filters.private & filters.text & waiting_for_clone_profile_value,
