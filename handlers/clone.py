@@ -21,6 +21,7 @@ from clone_manager import clone_manager
 from database.clone_db import get_clone_by_bot_id, update_clone_settings
 from pyrogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 from player_ui import stylize
+from buttons import styled_button
 from urllib.parse import urlparse
 
 LOGGER = logging.getLogger(__name__)
@@ -231,13 +232,17 @@ def register_clone_profile_handlers(app):
         return clone
 
     async def resolve_owner(client, value):
+        # Username links do not require the bot to resolve the user's account.
+        import re
         value = (value or '').strip()
         if value.startswith('@'):
-            user = await client.get_users(value)
-            return int(user.id), user.username or value.lstrip('@')
-        if value.isdigit():
+            username = value[1:]
+            if re.fullmatch(r'[A-Za-z0-9_]{5,32}', username):
+                return None, username
+            raise ValueError('Invalid username. Send @username (5–32 letters, numbers or underscores).')
+        if value.isdigit() and 5 <= len(value) <= 15:
             return int(value), None
-        return None, None
+        raise ValueError('Send @username or a numeric Telegram user ID (5–15 digits).')
 
     def valid_telegram_link(value):
         parsed = urlparse(value)
@@ -245,9 +250,9 @@ def register_clone_profile_handlers(app):
 
     def profile_keyboard():
         return InlineKeyboardMarkup([
-            [InlineKeyboardButton(stylize('🟢 Set Owner'), callback_data='cloneprof:owner')],
-            [InlineKeyboardButton(stylize('🔵 Set Support Group'), callback_data='cloneprof:group')],
-            [InlineKeyboardButton(stylize('🟣 Set Support Channel'), callback_data='cloneprof:channel')],
+            [styled_button(stylize('👤 Set Owner'), style='success', callback_data='cloneprof:owner')],
+            [styled_button(stylize('👥 Set Support Group'), style='primary', callback_data='cloneprof:group')],
+            [styled_button(stylize('📢 Set Support Channel'), style='danger', callback_data='cloneprof:channel')],
         ])
 
     async def show_profile(client, message, clone):
@@ -326,28 +331,20 @@ def register_clone_profile_handlers(app):
 
         field = query.data.split(':', 1)[1]
         prompts = {
-            'owner': ('owner', 'Send the owner username as @username (without any extra text), or send the numeric Telegram user ID. Example: @yourusername or 123456789.'),
-            'group': ('support_group', 'Send the support GROUP link only. Example: https://t.me/yourgroup or a private invite link such as https://t.me/+InviteCode.'),
-            'channel': ('support_channel', 'Send the support CHANNEL link only. Example: https://t.me/yourchannel or a private invite link such as https://t.me/+InviteCode.'),
+            'owner': ('owner', 'SET PUBLIC OWNER\nSend only one value in your next message:\n• Username: @Noturstype\n• OR numeric Telegram user ID: 123456789\nDo not send both together.'),
+            'group': ('support_group', 'SET SUPPORT GROUP\nSend only the group invite/link, for example:\nhttps://t.me/yourgroup\nFor a private group, send its invite link: https://t.me/+InviteCode'),
+            'channel': ('support_channel', 'SET SUPPORT CHANNEL\nSend only the channel link, for example:\nhttps://t.me/yourchannel\nFor a private channel, send its invite link: https://t.me/+InviteCode'),
         }
         clone_profile_waiting[(bot_id, int(query.from_user.id))] = {'field': prompts[field][0], 'bot_id': bot_id}
         await query.answer('Send the requested value in your next message.')
         await query.message.reply_text(
-            stylize(prompts[field][1]) + '\n\n' + stylize('Send /cancel to stop.'),
+            stylize(prompts[field][1]) + '\n\nSend /cancel to stop.',
             disable_web_page_preview=True,
         )
 
-    async def check_waiting_clone_profile_value(_, client, message):
-        if not message.from_user or not (message.text or '').strip():
-            return False
-        me = await client.get_me()
-        return (int(me.id), int(message.from_user.id)) in clone_profile_waiting
-
-    waiting_for_clone_profile_value = filters.create(check_waiting_clone_profile_value)
-
     @app.on_message(
-        filters.private & filters.text & waiting_for_clone_profile_value,
-        group=-1,
+        filters.private & filters.text,
+        group=5,
     )
     async def receive_clone_profile_value(client, message):
         if not message.from_user:
@@ -374,8 +371,6 @@ def register_clone_profile_handlers(app):
         try:
             if field == 'owner':
                 owner_id, username = await resolve_owner(client, value)
-                if not owner_id:
-                    raise ValueError('Username not found. Send a valid @username or numeric Telegram user ID.')
                 values = {'owner_user_id': owner_id, 'owner_username': username}
             else:
                 if not valid_telegram_link(value):
