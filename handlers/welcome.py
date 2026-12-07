@@ -157,7 +157,11 @@ def register_welcome_handlers(app):
                         user.photo.big_file_id,
                         file_name=user_photo,
                     )
-                    if downloaded_photo and os.path.isfile(downloaded_photo):
+                    if (
+                        downloaded_photo
+                        and os.path.isfile(downloaded_photo)
+                        and os.path.getsize(downloaded_photo) > 0
+                    ):
                         user_photo = downloaded_photo
                     else:
                         user_photo = None
