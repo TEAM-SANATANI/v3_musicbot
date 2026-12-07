@@ -331,14 +331,17 @@ def register_clone_profile_handlers(app):
 
         field = query.data.split(':', 1)[1]
         prompts = {
-            'owner': ('owner', 'SET PUBLIC OWNER\nSend only one value in your next message:\n• Username: @Noturstype\n• OR numeric Telegram user ID: 123456789\nDo not send both together.'),
-            'group': ('support_group', 'SET SUPPORT GROUP\nSend only the group invite/link, for example:\nhttps://t.me/yourgroup\nFor a private group, send its invite link: https://t.me/+InviteCode'),
-            'channel': ('support_channel', 'SET SUPPORT CHANNEL\nSend only the channel link, for example:\nhttps://t.me/yourchannel\nFor a private channel, send its invite link: https://t.me/+InviteCode'),
+            'owner': ('owner', 'SET PUBLIC OWNER', 'Send only one value: a username or a numeric Telegram user ID.'),
+            'group': ('support_group', 'SET SUPPORT GROUP', 'Send only the group link. Public example: https://t.me/yourgroup\nPrivate example: https://t.me/+InviteCode'),
+            'channel': ('support_channel', 'SET SUPPORT CHANNEL', 'Send only the channel link. Public example: https://t.me/yourchannel\nPrivate example: https://t.me/+InviteCode'),
         }
         clone_profile_waiting[(bot_id, int(query.from_user.id))] = {'field': prompts[field][0], 'bot_id': bot_id}
         await query.answer('Send the requested value in your next message.')
+        prompt_field, prompt_title, prompt_body = prompts[field]
+        if field == 'owner':
+            prompt_body += '\nUsername example: @Noturstype\nNumeric ID example: 123456789'
         await query.message.reply_text(
-            stylize(prompts[field][1]) + '\n\nSend /cancel to stop.',
+            stylize(prompt_title) + '\n\n' + prompt_body + '\n\nSend /cancel to stop.',
             disable_web_page_preview=True,
         )
 
