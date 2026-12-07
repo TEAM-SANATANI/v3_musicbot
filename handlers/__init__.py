@@ -23,6 +23,7 @@ from .editor import register_editor_handlers
 from .video_downloader import register_video_downloader_handlers
 from .media_conversion import register_media_conversion_handlers
 from .owner_control import register_owner_control_handlers
+from .sudo import register_sudo_handlers
 from .profile_dp import register_profile_dp_handlers
 from .bin_lookup import register_bin_handlers
 from .couples import register_couples_handlers
@@ -43,6 +44,7 @@ def register_handlers(app, stream, assistant, include_clone=True):
     register_start_handlers(app)
     register_string_session_handlers(app)
     register_owner_control_handlers(app)
+    register_sudo_handlers(app)
     register_profile_dp_handlers(app)
     register_phone_handlers(app)
 
