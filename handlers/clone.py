@@ -4,7 +4,7 @@ from pyrogram import filters, Client
 from pyrogram.types import Message
 from pyrogram.errors import AccessTokenInvalid
 
-from config import API_ID, API_HASH
+from config import API_ID, API_HASH, MAIN_BOT_USERNAME
 from sudo_manager import is_sudo_user
 
 from database.clone_db import (
@@ -18,6 +18,10 @@ from database.clone_db import (
 )
 
 from clone_manager import clone_manager
+from database.clone_db import get_clone_by_bot_id, update_clone_settings
+from pyrogram.types import InlineKeyboardButton, InlineKeyboardMarkup
+from player_ui import stylize
+from urllib.parse import urlparse
 
 LOGGER = logging.getLogger(__name__)
 clone_waiting = {}
@@ -70,6 +74,7 @@ async def process_clone_token(message: Message, token: str):
             owner_id=user_id,
             bot_token=token,
             bot_username=me.username,
+            bot_id=me.id,
         )
         if not saved:
             return await status.edit_text("❌ Could not save clone. Limit or duplicate.")
@@ -212,3 +217,84 @@ def register_clone_handlers(app):
         if user_id not in clone_waiting:
             return
         await process_clone_token(message, message.text or "")
+
+
+def register_clone_profile_handlers(app):
+    async def get_owned_clone(message):
+        if not message.from_user:
+            return None
+        me = await app.get_me()
+        clone = await get_clone_by_bot_id(me.id)
+        if not clone or int(clone.get('owner_id', 0)) != int(message.from_user.id):
+            return None
+        return clone
+
+    async def resolve_owner(client, value):
+        value = (value or '').strip()
+        if value.startswith('@'):
+            user = await client.get_users(value)
+            return int(user.id), user.username or value.lstrip('@')
+        if value.isdigit():
+            return int(value), None
+        return None, None
+
+    def valid_telegram_link(value):
+        parsed = urlparse(value)
+        return parsed.scheme in ('https', 'http') and parsed.netloc in ('t.me', 'telegram.me', 'www.t.me')
+
+    @app.on_message(filters.command(['setbotowner', 'cloneowner']) & filters.private)
+    async def set_clone_owner(client, message):
+        clone = await get_owned_clone(message)
+        if not clone:
+            return await message.reply_text(stylize('Only this clone owner can change its public owner profile.'))
+        parts = (message.text or '').split(maxsplit=1)
+        if len(parts) < 2:
+            return await message.reply_text(stylize('Usage: /setbotowner @username OR /setbotowner USER_ID'))
+        try:
+            owner_id, username = await resolve_owner(client, parts[1])
+            if not owner_id:
+                raise ValueError('invalid owner')
+            values = {'owner_user_id': owner_id, 'owner_username': username}
+            await update_clone_settings((await client.get_me()).id, values)
+            await message.reply_text(stylize('Clone owner profile updated successfully.'))
+        except Exception:
+            await message.reply_text(stylize('Unable to resolve that owner. Use a valid @username or numeric user ID.'))
+
+    async def set_clone_link(client, message, field, command):
+        clone = await get_owned_clone(message)
+        if not clone:
+            return await message.reply_text(stylize('Only this clone owner can change its support links.'))
+        parts = (message.text or '').split(maxsplit=1)
+        if len(parts) < 2 or not valid_telegram_link(parts[1].strip()):
+            return await message.reply_text(stylize('Usage: /' + command + ' https://t.me/your_group_or_channel'))
+        await update_clone_settings((await client.get_me()).id, {field: parts[1].strip()})
+        await message.reply_text(stylize('Clone link updated successfully.'))
+
+    @app.on_message(filters.command(['setsupportgroup', 'clonesupport']) & filters.private)
+    async def set_clone_support(client, message):
+        await set_clone_link(client, message, 'support_group', 'setsupportgroup')
+
+    @app.on_message(filters.command(['setsupportchannel', 'clonechannel']) & filters.private)
+    async def set_clone_channel(client, message):
+        await set_clone_link(client, message, 'support_channel', 'setsupportchannel')
+
+    @app.on_message(filters.command('cloneprofile') & filters.private)
+    async def clone_profile(client, message):
+        clone = await get_owned_clone(message)
+        if not clone:
+            return await message.reply_text(stylize('This command is available to the owner of a registered clone.'))
+        owner = clone.get('owner_username') or clone.get('owner_user_id') or clone.get('owner_id')
+        support = clone.get('support_group') or 'Default support group'
+        channel = clone.get('support_channel') or 'Default channel'
+        text = stylize('Clone Profile Settings') + '\n\n' + stylize('Owner:') + ' ' + str(owner) + '\n' + stylize('Support:') + ' ' + str(support) + '\n' + stylize('Channel:') + ' ' + str(channel) + '\n\n' + stylize('Commands:') + '\n/setbotowner @username OR USER_ID\n/setsupportgroup URL\n/setsupportchannel URL'
+        await message.reply_text(text, disable_web_page_preview=True)
+
+
+def register_clone_redirect_handler(app):
+    @app.on_message(filters.command('clone') & filters.private)
+    async def clone_redirect(client, message):
+        username = (MAIN_BOT_USERNAME or '').strip().lstrip('@')
+        if not username:
+            return await message.reply_text(stylize('Please contact the main bot owner for cloning access.'))
+        keyboard = InlineKeyboardMarkup([[InlineKeyboardButton('🤖 Open Main Bot', url='https://t.me/' + username)]])
+        await message.reply_text(stylize('Clone management is available in the main bot. Open it using the button below.'), reply_markup=keyboard)
