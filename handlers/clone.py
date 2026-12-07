@@ -291,7 +291,8 @@ def register_clone_profile_handlers(app):
                 (await client.get_me()).id,
                 {'owner_user_id': owner_id, 'owner_username': username},
             )
-            await message.reply_text(\n                stylize('OWNER SUCCESSFULLY SET') + '\\n\\n' +\n                'Owner: ' + (('@' + username) if username else str(owner_id))\n            )
+            await message.reply_text(
+                stylize('OWNER SUCCESSFULLY SET') + '\\n\\n' +\n                'Owner: ' + (('@' + username) if username else str(owner_id))\n            )
         except Exception:
             await message.reply_text(stylize('Unable to resolve that owner. Use a valid @username or numeric user ID.'))
 
@@ -303,7 +304,8 @@ def register_clone_profile_handlers(app):
         if len(parts) < 2 or not valid_telegram_link(parts[1].strip()):
             return await message.reply_text(stylize('Usage: /' + command + ' https://t.me/your_group_or_channel'))
         await update_clone_settings((await client.get_me()).id, {field: parts[1].strip()})
-        label = 'SUPPORT GROUP SUCCESSFULLY SET' if field == 'support_group' else 'SUPPORT CHANNEL SUCCESSFULLY SET'\n        await message.reply_text(stylize(label) + '\\n\\n' + parts[1].strip(), disable_web_page_preview=True)
+        label = 'SUPPORT GROUP SUCCESSFULLY SET' if field == 'support_group' else 'SUPPORT CHANNEL SUCCESSFULLY SET'
+        await message.reply_text(stylize(label) + '\\n\\n' + parts[1].strip(), disable_web_page_preview=True)
 
     @app.on_message(filters.command(['setsupportgroup', 'clonesupport']) & filters.private)
     async def set_clone_support(client, message):
