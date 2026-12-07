@@ -4,7 +4,7 @@ from pyrogram import filters, Client
 from pyrogram.types import Message
 from pyrogram.errors import AccessTokenInvalid
 
-from config import API_ID, API_HASH, OWNER_ID
+from config import API_ID, API_HASH
 from sudo_manager import is_sudo_user
 
 from database.clone_db import (
@@ -12,7 +12,6 @@ from database.clone_db import (
     is_token_exist,
     MAX_CLONES,
     count_active_clones,
-    get_clones_by_owner,
     get_all_clones,
     get_clone_by_token,
     remove_clone,
@@ -172,7 +171,7 @@ def register_clone_handlers(app):
         if not message.from_user:
             return
         user_id = message.from_user.id
-        if not is_clone_admin(user_id):
+        if not await is_clone_admin(user_id):
             return await message.reply_text("❌ Owner/Sudo only.")
         parts = (message.text or "").split(None, 1)
         if len(parts) < 2:
