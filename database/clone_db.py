@@ -174,3 +174,11 @@ async def update_clone_settings(bot_id: int, values: dict):
         {"$set": update},
     )
     return result.matched_count > 0
+
+
+
+async def set_clone_bot_id(bot_token: str, bot_id: int):
+    await clone_col.update_one(
+        {"bot_token": bot_token, "is_active": True},
+        {"$set": {"bot_id": int(bot_id)}},
+    )
