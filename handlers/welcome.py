@@ -192,9 +192,11 @@ def register_welcome_handlers(app):
                 owner_btn = await get_group_owner_button(client, chat)
                 links = await get_public_links(client)
                 buttons = [
-                    [owner_btn or InlineKeyboardButton('👑 Group Owner', url='https://t.me/'), InlineKeyboardButton('👨‍💻 Bot Owner', url=links['owner'])],
+                    [InlineKeyboardButton('👨‍💻 Bot Owner', url=links['owner'])],
                     [InlineKeyboardButton('🛠 Support Group', url=links['support']), InlineKeyboardButton('📢 Channel', url=links['channel'])],
                 ]
+                if owner_btn:
+                    buttons.insert(0, [owner_btn])
 
                 await client.send_photo(
                     chat.id,
