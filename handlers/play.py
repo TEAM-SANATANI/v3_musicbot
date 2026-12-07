@@ -460,6 +460,12 @@ def register_play_handlers(app, stream, assistant=None):
             if not assistant:
                 await message.reply_text(stylize("Assistant account is not available to download media."))
                 return
+            joined = await ensure_assistant_joined(client, assistant, chat_id)
+            if not joined:
+                await message.reply_text(
+                    stylize("Assistant account must join this group before downloading Telegram audio.")
+                )
+                return
             suffix = Path(getattr(media, "file_name", "") or "").suffix
             if not suffix:
                 mime = (getattr(media, "mime_type", "") or "").lower()
@@ -468,8 +474,21 @@ def register_play_handlers(app, stream, assistant=None):
             local_media_path = os.path.join(folder, "telegram_audio" + suffix)
             status = await client.send_message(chat_id, stylize("Downloading replied audio..."))
             try:
+                # Refresh the message through the same user account that downloads it.
+                # Telegram file references can expire and are account/session specific.
+                fresh_message = await assistant.get_messages(
+                    chat_id,
+                    replied_media.id,
+                )
+                fresh_media = (
+                    fresh_message.audio
+                    or fresh_message.voice
+                    or fresh_message.document
+                )
+                if not fresh_media:
+                    raise RuntimeError("The replied message no longer contains accessible audio.")
                 downloaded = await assistant.download_media(
-                    replied_media,
+                    fresh_message,
                     file_name=local_media_path,
                 )
                 if not downloaded or not os.path.isfile(downloaded) or os.path.getsize(downloaded) == 0:
