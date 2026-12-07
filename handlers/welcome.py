@@ -12,14 +12,14 @@ from pyrogram.enums import ChatMemberStatus, ChatMembersFilter
 from PIL import Image, ImageDraw, ImageFont
 from datetime import datetime
 from zoneinfo import ZoneInfo
+from config import SUPPORT_CHAT, SUPPORT_CHANNEL
+from database.clone_db import get_clone_by_bot_id
+from owner_manager import get_owner_url
 
 LOGGER = logging.getLogger(__name__)
 
 WELCOME_IMAGE = "assets/welcome.png"
 
-BOT_OWNER_USERNAME = "govind_officialmp13"
-SUPPORT_GROUP = "https://t.me/GOVIND_BOTS"
-CHANNEL_LINK = "https://t.me/GOVIND_USERBOT_UPDATE"
 
 
 def get_font(size):
@@ -116,6 +116,27 @@ def create_welcome_image(user_photo, user, chat):
     return output_path
 
 
+async def get_public_links(client):
+    me = await client.get_me()
+    clone = await get_clone_by_bot_id(me.id)
+    if clone:
+        owner_username = (clone.get('owner_username') or '').strip().lstrip('@')
+        owner_id = clone.get('owner_user_id') or clone.get('owner_id')
+        owner_url = 'https://t.me/' + owner_username if owner_username else 'tg://user?id=' + str(int(owner_id))
+        return {'owner': owner_url, 'support': clone.get('support_group') or SUPPORT_CHAT, 'channel': clone.get('support_channel') or SUPPORT_CHANNEL}
+    return {'owner': await get_owner_url(), 'support': SUPPORT_CHAT, 'channel': SUPPORT_CHANNEL}
+
+async def get_group_owner_button(client, chat):
+    try:
+        async for admin in client.get_chat_members(chat.id, filter=ChatMembersFilter.ADMINISTRATORS):
+            if admin.status == ChatMemberStatus.OWNER:
+                user = admin.user
+                url = 'https://t.me/' + user.username if user.username else 'tg://user?id=' + str(user.id)
+                return InlineKeyboardButton('👑 Group Owner', url=url)
+    except Exception as exc:
+        LOGGER.warning('Could not fetch group owner: %s', exc)
+    return None
+
 def register_welcome_handlers(app):
     @app.on_chat_member_updated(filters.group)
     async def welcome_new_member(client, member: ChatMemberUpdated):
@@ -168,39 +189,11 @@ def register_welcome_handlers(app):
 
                 welcome_path = create_welcome_image(user_photo, user, chat)
 
-                owner_btn = None
-                try:
-                    async for admin in client.get_chat_members(
-                        chat.id,
-                        filter=ChatMembersFilter.ADMINISTRATORS,
-                    ):
-                        if admin.status == ChatMemberStatus.OWNER:
-                            owner_btn = InlineKeyboardButton(
-                                "👑 Group Owner",
-                                url=f"tg://user?id={admin.user.id}",
-                            )
-                            break
-                except Exception as exc:
-                    LOGGER.warning("Could not fetch group owner: %s", exc)
-
-                if not owner_btn:
-                    owner_btn = InlineKeyboardButton(
-                        "👑 Group Owner",
-                        url=f"https://t.me/{chat.username}" if chat.username else "https://t.me/",
-                    )
-
+                owner_btn = await get_group_owner_button(client, chat)
+                links = await get_public_links(client)
                 buttons = [
-                    [
-                        owner_btn,
-                        InlineKeyboardButton(
-                            "👨‍💻 Bot Owner",
-                            url=f"https://t.me/{BOT_OWNER_USERNAME}",
-                        ),
-                    ],
-                    [
-                        InlineKeyboardButton("🛠 Support Group", url=SUPPORT_GROUP),
-                        InlineKeyboardButton("📢 Channel", url=CHANNEL_LINK),
-                    ],
+                    [owner_btn or InlineKeyboardButton('👑 Group Owner', url='https://t.me/'), InlineKeyboardButton('👨‍💻 Bot Owner', url=links['owner'])],
+                    [InlineKeyboardButton('🛠 Support Group', url=links['support']), InlineKeyboardButton('📢 Channel', url=links['channel'])],
                 ]
 
                 await client.send_photo(
