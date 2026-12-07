@@ -4,7 +4,7 @@ from pyrogram import filters, Client
 from pyrogram.types import Message
 from pyrogram.errors import AccessTokenInvalid
 
-from config import API_ID, API_HASH, MAIN_BOT_USERNAME
+from config import API_ID, API_HASH
 from sudo_manager import is_sudo_user
 
 from database.clone_db import (
@@ -293,8 +293,27 @@ def register_clone_profile_handlers(app):
 def register_clone_redirect_handler(app):
     @app.on_message(filters.command('clone') & filters.private)
     async def clone_redirect(client, message):
-        username = (MAIN_BOT_USERNAME or '').strip().lstrip('@')
+        # Resolve the identity dynamically so every deployed bot links to itself.
+        try:
+            me = await client.get_me()
+            username = (me.username or '').strip().lstrip('@')
+        except Exception:
+            LOGGER.exception("Could not resolve the current bot username for /clone.")
+            username = ''
+
         if not username:
-            return await message.reply_text(stylize('Please contact the main bot owner for cloning access.'))
-        keyboard = InlineKeyboardMarkup([[InlineKeyboardButton('🤖 Open Main Bot', url='https://t.me/' + username)]])
-        await message.reply_text(stylize('Clone management is available in the main bot. Open it using the button below.'), reply_markup=keyboard)
+            return await message.reply_text(
+                stylize('This deployed bot does not have a public username. Please check its BotFather settings.')
+            )
+
+        keyboard = InlineKeyboardMarkup([[
+            InlineKeyboardButton(
+                '🤖 Open @' + username,
+                url='https://t.me/' + username
+            )
+        ]])
+        await message.reply_text(
+            stylize('Open this currently deployed bot using the button below: @' + username),
+            reply_markup=keyboard,
+            disable_web_page_preview=True
+        )
