@@ -4,7 +4,7 @@ from pyrogram import filters, Client
 from pyrogram.types import Message
 from pyrogram.errors import AccessTokenInvalid
 
-from config import API_ID, API_HASH
+from config import API_ID, API_HASH, START_IMAGE
 from sudo_manager import is_sudo_user
 
 from database.clone_db import (
@@ -25,6 +25,7 @@ from urllib.parse import urlparse
 
 LOGGER = logging.getLogger(__name__)
 clone_waiting = {}
+clone_profile_waiting = {}
 
 
 async def is_clone_admin(user_id: int):
@@ -242,6 +243,35 @@ def register_clone_profile_handlers(app):
         parsed = urlparse(value)
         return parsed.scheme in ('https', 'http') and parsed.netloc in ('t.me', 'telegram.me', 'www.t.me')
 
+    def profile_keyboard():
+        return InlineKeyboardMarkup([
+            [InlineKeyboardButton('🟢 Set Owner', callback_data='cloneprof:owner')],
+            [InlineKeyboardButton('🔵 Set Support Group', callback_data='cloneprof:group')],
+            [InlineKeyboardButton('🟣 Set Support Channel', callback_data='cloneprof:channel')],
+        ])
+
+    async def show_profile(client, message, clone):
+        owner = clone.get('owner_username') or clone.get('owner_user_id') or clone.get('owner_id')
+        support = clone.get('support_group') or 'Not set'
+        channel = clone.get('support_channel') or 'Not set'
+        caption = (
+            f"🎵 <b>{stylize('V3 MUSIC CLONE PROFILE')}</b>\n\n"
+            f"👤 <b>{stylize('Owner')}:</b> {owner}\n"
+            f"👥 <b>{stylize('Support Group')}:</b> {support}\n"
+            f"📢 <b>{stylize('Support Channel')}:</b> {channel}\n\n"
+            f"{stylize('Choose a button below to update your clone profile.')}"
+        )
+        try:
+            await client.send_photo(
+                message.chat.id,
+                photo=START_IMAGE,
+                caption=caption,
+                reply_markup=profile_keyboard()
+            )
+        except Exception:
+            LOGGER.exception("Could not send clone profile image; sending text panel.")
+            await message.reply_text(caption, reply_markup=profile_keyboard(), disable_web_page_preview=True)
+
     @app.on_message(filters.command(['setbotowner', 'cloneowner']) & filters.private)
     async def set_clone_owner(client, message):
         clone = await get_owned_clone(message)
@@ -254,8 +284,7 @@ def register_clone_profile_handlers(app):
             owner_id, username = await resolve_owner(client, parts[1])
             if not owner_id:
                 raise ValueError('invalid owner')
-            values = {'owner_user_id': owner_id, 'owner_username': username}
-            await update_clone_settings((await client.get_me()).id, values)
+            await update_clone_settings((await client.get_me()).id, {'owner_user_id': owner_id, 'owner_username': username})
             await message.reply_text(stylize('Clone owner profile updated successfully.'))
         except Exception:
             await message.reply_text(stylize('Unable to resolve that owner. Use a valid @username or numeric user ID.'))
@@ -283,11 +312,57 @@ def register_clone_profile_handlers(app):
         clone = await get_owned_clone(message)
         if not clone:
             return await message.reply_text(stylize('This command is available to the owner of a registered clone.'))
-        owner = clone.get('owner_username') or clone.get('owner_user_id') or clone.get('owner_id')
-        support = clone.get('support_group') or 'Default support group'
-        channel = clone.get('support_channel') or 'Default channel'
-        text = stylize('Clone Profile Settings') + '\n\n' + stylize('Owner:') + ' ' + str(owner) + '\n' + stylize('Support:') + ' ' + str(support) + '\n' + stylize('Channel:') + ' ' + str(channel) + '\n\n' + stylize('Commands:') + '\n/setbotowner @username OR USER_ID\n/setsupportgroup URL\n/setsupportchannel URL'
-        await message.reply_text(text, disable_web_page_preview=True)
+        await show_profile(client, message, clone)
+
+    @app.on_callback_query(filters.regex(r'^cloneprof:(owner|group|channel)$'))
+    async def clone_profile_callback(client, query):
+        if not query.from_user:
+            return await query.answer('Unable to identify you.', show_alert=True)
+        fake_message = query.message
+        clone = await get_owned_clone(fake_message)
+        if not clone or int(clone.get('owner_id', 0)) != int(query.from_user.id):
+            return await query.answer('Only this clone owner can change these settings.', show_alert=True)
+        field = query.data.split(':', 1)[1]
+        prompts = {
+            'owner': ('owner', 'Send your owner username (for example @yourusername) or numeric Telegram user ID.'),
+            'group': ('support_group', 'Send your support group link (https://t.me/yourgroup).'),
+            'channel': ('support_channel', 'Send your support channel link (https://t.me/yourchannel).'),
+        }
+        clone_profile_waiting[query.from_user.id] = {'field': prompts[field][0], 'bot_id': (await client.get_me()).id}
+        await query.answer()
+        await query.message.reply_text(stylize(prompts[field][1]) + '\n\n' + stylize('Send /cancel to stop.'))
+
+    @app.on_message(filters.private & filters.text, group=2)
+    async def receive_clone_profile_value(client, message):
+        if not message.from_user:
+            return
+        pending = clone_profile_waiting.get(message.from_user.id)
+        if not pending:
+            return
+        if (message.text or '').strip().lower() == '/cancel':
+            clone_profile_waiting.pop(message.from_user.id, None)
+            return await message.reply_text(stylize('Profile update cancelled.'))
+        clone = await get_owned_clone(message)
+        if not clone or int((await client.get_me()).id) != int(pending['bot_id']):
+            clone_profile_waiting.pop(message.from_user.id, None)
+            return await message.reply_text(stylize('You are not authorized to update this clone profile.'))
+        value = (message.text or '').strip()
+        field = pending['field']
+        try:
+            if field == 'owner':
+                owner_id, username = await resolve_owner(client, value)
+                if not owner_id:
+                    raise ValueError('Enter @username or numeric user ID.')
+                values = {'owner_user_id': owner_id, 'owner_username': username}
+            else:
+                if not valid_telegram_link(value):
+                    raise ValueError('Please send a valid https://t.me/ link.')
+                values = {field: value}
+            await update_clone_settings(pending['bot_id'], values)
+            clone_profile_waiting.pop(message.from_user.id, None)
+            await message.reply_text(stylize('Updated successfully! Use /cloneprofile to view your settings.'))
+        except Exception as exc:
+            await message.reply_text(stylize(str(exc)) if str(exc) else stylize('Invalid value. Please try again.'))
 
 
 def register_clone_redirect_handler(app):
