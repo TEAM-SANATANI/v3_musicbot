@@ -80,16 +80,7 @@ def get_image_url(is_owner):
 
 def register_welcome_handlers(app):
 
-    @app.on_chat_member_updated(filters.group)
-    async def welcome_new_member(client, member):
-        try:
-            if not is_new_member(member):
-                return
-
-            user = member.new_chat_member.user
-            chat = member.chat
-            is_owner = user.id == OWNER_ID
-
+    # Use a separate Pyrogram handler group so the regular welcome handler\n    # cannot consume this same update before the owner-specific handler runs.\n    @app.on_chat_member_updated(filters.group, group=1)\n    async def welcome_owner(client, member):\n        try:\n            if not is_new_member(member):\n                return\n\n            user = member.new_chat_member.user\n            if user.id != OWNER_ID:\n                return\n\n            chat = member.chat\n            is_owner = True\n
             text = get_welcome_text(user, chat, is_owner)
             image_url = get_image_url(is_owner)
 
