@@ -5,6 +5,7 @@ from pyrogram import filters
 from pyrogram.enums import ChatMemberStatus
 
 from config import TRIGGER
+from sudo_manager import is_sudo_user
 from .callbacks import (
     update_player_message,
     pause_progress_updater,
@@ -36,10 +37,9 @@ def register_admin_handlers(app, stream):
 
         if (
             not message.from_user
-            or not await _is_admin(
-                client,
-                message.chat.id,
-                message.from_user.id,
+            or (
+                not await is_sudo_user(message.from_user.id)
+                and not await _is_admin(client, message.chat.id, message.from_user.id)
             )
         ):
             await message.reply_text(
