@@ -318,8 +318,8 @@ def register_clone_profile_handlers(app):
     async def clone_profile_callback(client, query):
         if not query.from_user:
             return await query.answer('Unable to identify you.', show_alert=True)
-        fake_message = query.message
-        clone = await get_owned_clone(fake_message)
+        me = await client.get_me()
+        clone = await get_clone_by_bot_id(me.id)
         if not clone or int(clone.get('owner_id', 0)) != int(query.from_user.id):
             return await query.answer('Only this clone owner can change these settings.', show_alert=True)
         field = query.data.split(':', 1)[1]
