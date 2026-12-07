@@ -264,6 +264,10 @@ HELP_COMMANDS = {
     "clone": ("🧬 Clone Bot", "Clone", "/clone <bot token>", "Connect a Telegram bot token as a personal clone.", "Private chat; use only a bot token you own.", "/clone YOUR_BOT_TOKEN"),
     "clones": ("📋 My Clones", "Clone", "/clones", "List clone bots connected to your account.", "Private chat.", "/clones"),
     "removeclone": ("🗑 Remove Clone", "Clone", "/removeclone <bot username>", "Disconnect one of your connected clone bots.", "Private chat.", "/removeclone @your_bot"),
+    "cloneprofile": ("🎨 Clone Profile Setup", "Clone", "/cloneprofile", "Open the button-based profile setup panel for your clone. Choose Set Owner, Set Support Group or Set Support Channel, then send the requested value in the next message. Use /cancel to stop.", "Only the owner who created that registered clone can edit its public profile. Private chat with the clone bot.", "/cloneprofile"),
+    "setbotowner": ("👤 Set Clone Owner", "Clone", "/setbotowner @username OR USER_ID", "Set the public owner shown in your clone profile and owner button. You can also use the Set Owner button inside /cloneprofile.", "Only the owner who created that registered clone. Send a valid Telegram username or numeric user ID.", "/setbotowner @yourusername"),
+    "setsupportgroup": ("👥 Set Support Group", "Clone", "/setsupportgroup https://t.me/yourgroup", "Set the support group link for your clone. You can also use the Set Support Group button inside /cloneprofile.", "Only the owner who created that registered clone. Use a valid Telegram group link.", "/setsupportgroup https://t.me/yourgroup"),
+    "setsupportchannel": ("📢 Set Support Channel", "Clone", "/setsupportchannel https://t.me/yourchannel", "Set the support channel link for your clone. You can also use the Set Support Channel button inside /cloneprofile.", "Only the owner who created that registered clone. Use a valid Telegram channel link.", "/setsupportchannel https://t.me/yourchannel"),
     "cancel": ("✖ Cancel", "General", "/cancel", "Cancel a supported ongoing clone/tagging operation.", "Where the operation is active.", "/cancel"),
     "autotag": ("⏰ Scheduled Reminders", "Group Tools", "/autotag on|off|status", "Enable or disable four daily group reminders at 6 AM, 1 PM, 6 PM and 10 PM IST. These are plain messages and never mention members. Default: OFF.", "Group admin; each group opts in separately.", "/autotag on"),
     "tagall": ("📣 Tag All", "Group Tools", "/tagall [message]", "Shows 1–5 member-limit buttons. After selecting a limit, sends your message with that many mentions, the V3 Music start image and styled font. Aliases: /utag, /uall, /all and /tagmember.", "Group admin; bot must be admin to read the member list. Short cooldown per group.", "/tagall Good morning everyone"),
@@ -350,7 +354,7 @@ HELP_CATEGORIES = {
     "play": ("🎵 PLAY", ["play", "vplay", "joinuserbot", "livemode", "thum", "thumbnail"]),
     "queue": ("📜 QUEUE", ["queue", "now", "loop", "shuffle", "remove", "clearqueue", "autoplay"]),
     "stats": ("📊 STATS", ["status", "stats", "speedtest", "spt", "active", "activevc"]),
-    "sudoers": ("👑 SUDOERS", ["genstring", "clone", "clones", "removeclone", "vcadd", "vcraid", "vraid", "raidpause", "raidresume", "raidend", "eval", "test"]),
+    "sudoers": ("👑 SUDOERS", ["genstring", "clone", "clones", "removeclone", "cloneprofile", "setbotowner", "setsupportgroup", "setsupportchannel", "vcadd", "vcraid", "vraid", "raidpause", "raidresume", "raidend", "eval", "test"]),
 }
 
 # Keep every command help entry reachable, including modules outside the main
@@ -443,12 +447,12 @@ def command_help_text(command):
         return "Help details are not available for this command."
     title, category, usage, description, permission, example = item
     return (
-        f"<b>{title}</b>\n"
-        f"<i>Category: {category}</i>\n\n"
-        f"<b>Usage</b>\n<code>{escape(usage)}</code>\n\n"
-        f"<b>What it does</b>\n{description}\n\n"
-        f"<b>Permissions / Notes</b>\n{permission}\n\n"
-        f"<b>Example</b>\n<code>{escape(example)}</code>"
+        f"<b>{stylize(title)}</b>\n"
+        f"<i>{stylize('Category')}: {stylize(category)}</i>\n\n"
+        f"<b>{stylize('Usage')}</b>\n<code>{escape(usage)}</code>\n\n"
+        f"<b>{stylize('What it does')}</b>\n{escape(stylize(description))}\n\n"
+        f"<b>{stylize('Permissions / Notes')}</b>\n{escape(stylize(permission))}\n\n"
+        f"<b>{stylize('Example')}</b>\n<code>{escape(example)}</code>"
     )
 
 
