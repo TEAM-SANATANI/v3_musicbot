@@ -386,9 +386,22 @@ def register_clone_profile_handlers(app):
                 raise RuntimeError('The clone profile could not be saved to the database. Please try again.')
 
             clone_profile_waiting.pop(pending_key, None)
+            if field == 'owner':
+                success_title = 'OWNER SUCCESSFULLY SET'
+                saved_value = ('@' + username) if username else str(owner_id)
+                value_label = 'Owner: '
+            elif field == 'support_group':
+                success_title = 'SUPPORT GROUP SUCCESSFULLY SET'
+                saved_value = value
+                value_label = 'Group: '
+            else:
+                success_title = 'SUPPORT CHANNEL SUCCESSFULLY SET'
+                saved_value = value
+                value_label = 'Channel: '
+
             await message.reply_text(
-                stylize('Updated successfully!') + '\n\n' +
-                stylize('Use /cloneprofile to view your updated settings.'),
+                stylize(success_title) + '\n\n' + value_label + saved_value +
+                '\n\n' + stylize('Use /cloneprofile to view your updated settings.'),
                 disable_web_page_preview=True,
             )
         except Exception as exc:
